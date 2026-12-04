@@ -14,12 +14,15 @@
 - [faq](https://lab-ambient.github.io/kerneloom/docs/faq/)
 - [getting-started](https://lab-ambient.github.io/kerneloom/docs/getting-started/)
 - [models](https://lab-ambient.github.io/kerneloom/docs/models/)
+- [onnx-quantization-guide](https://lab-ambient.github.io/kerneloom/docs/onnx-quantization-guide/)
 - [roadmap](https://lab-ambient.github.io/kerneloom/docs/roadmap/)
 - [troubleshooting](https://lab-ambient.github.io/kerneloom/docs/troubleshooting/)
 - [validation](https://lab-ambient.github.io/kerneloom/docs/validation/)
 
 ## Source and evidence
 - [Source](https://github.com/lab-ambient/kerneloom)
+- [DSADS deployment study](https://lab-ambient.github.io/kerneloom/docs/deployment-results/)
+- [Raw DSADS records](https://github.com/lab-ambient/kerneloom/tree/main/experiments/dsads)
 - [UCI HAR experiment](https://github.com/lab-ambient/kerneloom/tree/main/experiments/uci-har)
 
 Model support is graph-specific. Synthetic architecture fixtures are not certified pretrained checkpoints. Labeled task metrics are optional and explicit. Smaller does not imply faster; failed candidates stay visible. llms.txt is a convenience index, not a guarantee of indexing or citation.

@@ -1,0 +1,32 @@
+name: Share a benchmark result
+description: Help validate Kerneloom on a real model and deployment CPU.
+title: "[Benchmark] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Positive, negative and no-feasible-candidate results are all useful. Share only data and model artifacts you have permission to publish; remove private paths and identifiers.
+  - type: textarea
+    attributes:
+      label: Model and task
+      description: Architecture, input shapes, model source/license, task and preprocessing. State whether the model is trained or synthetic.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Environment and reproduction
+      description: Kerneloom commit/version, OS, CPU, ONNX Runtime version, thread settings, exact commands and configuration.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Data splits and budgets
+      description: Calibration/validation/test separation, sample counts, grouping, quality policy and resource limits chosen before selection.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Results and evidence
+      description: Optimized FP32 baseline, every candidate including failures, selected model if any, independent evaluation, p50/p95 timing, file bytes and report JSON. Distinguish file size from process memory.
+    validations:
+      required: true

@@ -1,44 +1,25 @@
+<a href="https://lab-ambient.github.io/kerneloom/">
+  <img src="assets/readme-banner.svg" alt="Kerneloom — measured ONNX optimization. Inspect, compare, validate, deploy." width="100%">
+</a>
+
 # Kerneloom
 
-**Measured ONNX optimization for sensor models.**
+**Smaller sensor models. Measured trade-offs. Standard ONNX.**
 
 [![Checks](https://github.com/lab-ambient/kerneloom/actions/workflows/ci.yml/badge.svg)](https://github.com/lab-ambient/kerneloom/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-46694f.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-43596b.svg)](LICENSE)
+[![Status: experimental alpha](https://img.shields.io/badge/status-experimental_alpha-616b73.svg)](docs/roadmap.md)
 
-Kerneloom is an open-source toolkit from **Lab Ambient** for running bounded quantization and weight-storage
-experiments on existing ONNX sensor encoders. It compares each candidate with an optimized
-FP32 baseline, checks output fidelity, and selects a smaller or faster model only when your
-quality and resource constraints pass. No model training or GPU is required for the included workflow.
+Kerneloom compares **INT8 quantization and optional FP16 weight storage** for your existing
+ONNX sensor models, then selects a candidate only if your quality and resource budgets pass.
+Get a deployable graph and an auditable report. **No retraining, GPU, account or API key required.**
 
-[Website](https://lab-ambient.github.io/kerneloom/) · [Documentation](docs/README.md) ·
-[Quick start](#quick-start) · [FAQ](docs/faq.md) · [Roadmap](docs/roadmap.md)
+[Explore the website](https://lab-ambient.github.io/kerneloom/) · [Documentation](docs/README.md) ·
+[Results](#measured-results) · [Model support](docs/models.md) · [FAQ](docs/faq.md)
 
-**Status: experimental alpha.** The quick-start models are synthetic, untrained fixtures.
-Pretrained sensor encoder validation and production support remain future work.
+## Run your first experiment
 
-## Measured deployment gains
-
-A [six-model sensor study on two platforms](https://lab-ambient.github.io/kerneloom/docs/deployment-results/)
-compares the same execution paths under fixed quality and resource budgets:
-
-| Environment / models | Selected representation | File reduction | Independent result |
-|---|---|---|---|
-| Linux x86_64 / three larger MLPs | Dynamic INT8 | 74.5% | 9.5–21.4% lower p50 than ORT FP32; task budgets pass |
-| macOS ARM / six MLPs | FP16 weight storage, FP32 compute | 49.3–49.8% | Accuracy unchanged; 5/6 meet ≤5% latency regression |
-
-The sixth ARM run regressed 5.2%, and one smaller Linux model had no feasible candidate.
-Both remain in the evidence. Direct ORT INT8 or the identical manual storage transform can
-produce the same graphs; this is not a speedup over those equivalent recipes. Kerneloom
-adds automated comparison, budget gates and traceable decisions. No consistent RAM benefit
-was established. The storage and INT8-only protocols share test subjects; their comparison is not an
-independent external test. Full protocols, all baselines and raw records are in
-[experiments/dsads](experiments/dsads/README.md). The
-[UCI HAR results](experiments/uci-har/README.md) remain available.
-
-## Quick start
-
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git. The locked source
-workflow uses Python 3.12; `uv` can provision it. Commands run locally, without accounts or API keys.
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed:
 
 ```sh
 git clone https://github.com/lab-ambient/kerneloom.git
@@ -48,29 +29,67 @@ uv run kerneloom doctor
 uv run kerneloom demo --run --out artifacts/first-run
 ```
 
-Open **`artifacts/first-run/run/report.html`** in a browser. The command generates a seeded
-synthetic model and separate data splits, runs real quantization experiments, and evaluates
-the selected graph on held-out examples when selection succeeds. Use a fresh output directory
-each time; existing experiments are never overwritten.
+Open **`artifacts/first-run/run/report.html`**. The demo creates a seeded synthetic model,
+runs real optimization candidates, and independently evaluates the selected graph when one
+qualifies. Use a fresh output directory for each run. `uv` can provision Python 3.12.
 
-There is no published PyPI release yet. For a standard virtual environment, see
-[installation](docs/getting-started.md#install-with-pip-from-source).
+**Input:** an ONNX graph + representative data splits + budgets.
 
-## What you get
+**Output:** candidate graphs, JSON/HTML evidence, and `selected.onnx` **only when feasible**.
 
-| Stage | Behavior | Artifact |
-|---|---|---|
-| Inspect | Validate fixed shapes, tensor types and supported graph structure | JSON model summary |
-| Optimize | Try dynamic INT8, static QDQ, node exclusions and optional FP16 storage | Candidate ONNX graphs |
-| Compare | Measure numerical fidelity, graph bytes and warmed CPU latency | JSON and HTML report |
-| Select | Require exact discrete outputs, declared quality/resource gates and objective improvement | `selected.onnx`, when feasible |
-| Evaluate | Compare against FP32 on independent examples; optionally supply class labels | JSON fidelity and classification metrics |
-| Export | Package compatible graphs for Ambit Runtime | Model package with conformance cases |
+> Experimental alpha. Demo models are untrained fixtures, not pretrained sensor encoders.
+> There is no PyPI release yet. [Install with pip from source](docs/getting-started.md#install-with-pip-from-source).
 
-If nothing meets the constraints, the result is `no_feasible_candidate`. Kerneloom preserves
-the reference and reports the failed experiments; it does not silently weaken thresholds.
+## Why Kerneloom?
 
-## Optimize your own encoder
+- **Make a deployment decision, not just a smaller file.** Compare candidates against optimized FP32 under declared size, latency and quality constraints.
+- **Keep failures visible.** Rejected candidates and `no_feasible_candidate` outcomes stay in the report; thresholds are never silently relaxed.
+- **Check what matters to your model.** Numerical fidelity by default; optional labeled accuracy, macro F1 and per-class recall gates.
+- **Reproduce the decision.** Preserve settings, model hashes, calibration IDs, timing rounds and split-contamination checks.
+- **Deploy ordinary ONNX.** Use a compatible ONNX Runtime application, or export a conforming package for [Ambit](https://github.com/lab-ambient/ambit). The optimization toolchain stays offline.
+
+## Measured results
+
+[![DSADS deployment study: Linux larger MLPs have 74.5% smaller files and 9.5–21.4% lower p50 versus optimized ORT FP32. ARM storage files are 49.3–49.8% smaller; 5 of 6 pass latency budgets.](assets/deployment-evidence.svg)](https://lab-ambient.github.io/kerneloom/docs/deployment-results/)
+
+**Six trained MLPs, two CPU platforms, all outcomes published.** UCI Daily and Sports Activities:
+19 classes; two model sizes × three seeds; 2,280 test windows from two held-out subjects.
+
+| Tested setting                                   | File reduction | Independent evaluation vs optimized ORT FP32                     |
+| :----------------------------------------------- | -------------: | :--------------------------------------------------------------- |
+| Linux x86_64 · 3 larger MLPs · dynamic INT8      |      **74.5%** | **9.5–21.4% lower p50**; declared task and resource budgets pass |
+| macOS ARM · 6 MLPs · FP16 storage / FP32 compute | **49.3–49.8%** | Test accuracy unchanged in 6/6; latency budget passes in **5/6** |
+
+One ARM run exceeded the ≤5% latency-regression budget at 5.2%; one smaller Linux model
+found no feasible candidate. Direct ORT INT8 or the identical manual storage transform can
+produce the same graphs. **These are gains over FP32, not over equivalent direct recipes.**
+No consistent RAM benefit was established. The INT8-only and storage-inclusive protocols
+reuse test subjects; this is not a fresh external test.
+
+[Explore all results](https://lab-ambient.github.io/kerneloom/docs/deployment-results/) ·
+[Reproduce the study and inspect raw JSON](experiments/dsads/README.md) ·
+[UCI HAR results, including negative outcomes](experiments/uci-har/README.md)
+
+## Where it fits
+
+```text
+Your trained ONNX model + representative windows + budgets
+                             │
+                     Kerneloom experiments
+                inspect → compare → select → evaluate
+                             │
+                   Standard ONNX + evidence
+                             │
+             Your ONNX Runtime app · Optional Ambit package
+```
+
+Kerneloom uses [ONNX Runtime](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html)
+for quantization and execution. Its value is **automated experimentation, quality gates and
+traceable selection**. It is not a new inference engine, quantization algorithm or model trainer.
+See [Kerneloom vs ONNX Runtime vs Ambit](docs/comparison.md).
+
+<details>
+<summary><strong>Bring your own encoder — commands and data requirements</strong></summary>
 
 Prepare a self-contained ONNX graph and separate calibration, validation and test manifests.
 The [dataset contract](docs/data-contract.md) defines exact tensor shapes, dtypes and group IDs.
@@ -98,57 +117,31 @@ uv run kerneloom evaluate \
 Use `--run` to check model identity and detect reused development groups, sample IDs and
 identical input records. The [CLI reference](docs/cli.md) covers settings and exit behavior.
 
-## Where it fits
-
-```text
-Your trained encoder + representative windows
-                    │
-                    ▼
-            Kerneloom experiments
-    quantization · quality gates · reports
-                    │
-                    ▼
-             Optimized ONNX graph
-                    │
-        ┌───────────┴───────────┐
-        ▼                       ▼
-  Your ONNX Runtime app    Optional Ambit package
-```
-
-Kerneloom uses [ONNX Runtime's quantization tools](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html).
-Its contribution is the bounded experiment workflow, calibration selection, quality gates,
-provenance and reports. It is not a new quantization algorithm or an inference runtime.
-
-[Ambit](https://github.com/lab-ambient/ambit) handles model packages and inference.
-Kerneloom handles offline optimization. The Python toolchain does not become a deployment
-dependency: use the resulting graph in a compatible runtime. Read the
-[Ambit integration guide](docs/ambit.md) before exporting.
+</details>
 
 ## Supported today
 
-- Fixed-shape, self-contained ONNX graphs using stock operators; float32, bool and int64 bindings.
-- CPUExecutionProvider; dynamic INT8 MatMul/Gemm and static QDQ INT8 MatMul/Gemm/Conv recipes.
-- Random and amplitude/boolean-coverage-stratified calibration, plus single-node exclusions.
-- Per-condition fidelity, exact discrete-output comparison, graph size and warmed p50/p95 timing.
-- Optional classification selection/evaluation with explicit labels, score bindings and per-class recall budgets.
-- FP16 weight storage with FP32 compute, repeated timing, minimum size gain and maximum latency regression.
-- Split contamination checks, failed-candidate records and reproducible settings/hashes.
+| Area       | Scope                                                                                                 |
+| :--------- | :---------------------------------------------------------------------------------------------------- |
+| Graphs     | Fixed-shape, self-contained ONNX; stock operators; float32, bool and int64 bindings                   |
+| Recipes    | Dynamic INT8 MatMul/Gemm; static QDQ MatMul/Gemm/Conv; optional FP16 weight storage with FP32 compute |
+| Search     | Random or coverage-stratified calibration; single-node exclusions; bounded candidates                 |
+| Evaluation | Fidelity, exact discrete outputs, optional classification metrics, bytes and warmed CPU p50/p95       |
+| Runtime    | ONNX Runtime CPUExecutionProvider; optional gated Ambit export                                        |
 
-The [model coverage guide](docs/models.md) and [compatibility table](docs/getting-started.md#compatibility) list limits. Fidelity is not task
-accuracy. Latency is local, order-sensitive and excludes preprocessing/loading; model size is
-not peak memory. No broad speedup claim is made. Keep a labeled, independent evaluation for
-your actual use case.
+[Model coverage](docs/models.md) · [Dataset contract](docs/data-contract.md) · [CLI reference](docs/cli.md)
 
-## Contribute
+Support is graph-specific. The five architecture fixtures are not certified pretrained
+checkpoints. Fidelity is not task accuracy; file size is not peak RAM; timings exclude
+preprocessing and loading. Test the exported graph on your deployment hardware.
 
-```sh
-uv sync --locked --group dev
-uv run pytest
-uv run ruff check src tests
-uv run ruff format --check src tests
-uv build
-```
+## Build with us
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md). For help, see [SUPPORT.md](SUPPORT.md);
-report security issues privately through [SECURITY.md](SECURITY.md).
-Code is [Apache-2.0](LICENSE). Third-party models and datasets retain their own licenses.
+Try your own model, [report a reproducible result](https://github.com/lab-ambient/kerneloom/issues/new/choose),
+or help with [a first contribution](https://github.com/lab-ambient/kerneloom/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22).
+If this workflow is useful to you, **star the repository** to keep it close.
+
+[Contributing](CONTRIBUTING.md) · [Roadmap](docs/roadmap.md) · [Support](SUPPORT.md) · [Security](SECURITY.md)
+
+Built by **[Lab Ambient](https://github.com/lab-ambient)**. Code is [Apache-2.0](LICENSE).
+Third-party models and datasets retain their own licenses.
