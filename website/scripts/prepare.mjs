@@ -1,3 +1,4 @@
+import "./deployment-results.mjs";
 import "./benchmarks.mjs";
 import fs from "node:fs";
 import path from "node:path";

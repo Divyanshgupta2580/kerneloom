@@ -84,9 +84,9 @@ matrices, plus candidate-minus-reference deltas, prediction agreement and condit
 The [label contract](data-contract.md#optional-classification-labels) requires an explicit
 finite float `[batch, classes]` output and exactly matched sample IDs.
 
-These are measurements, not automatic acceptance gates. Current `optimize` selection uses
-numerical fidelity and the chosen size/latency objective. `evaluate` does not reselect the
-model or turn a poor task result into a successful task-quality certification.
+`evaluate` reports measurements and does not reselect the model. `optimize` uses numerical
+fidelity by default; the explicit classification policy below can instead gate selection on
+validation labels. Test labels belong only in independent evaluation.
 
 
 ## Check a supplied model

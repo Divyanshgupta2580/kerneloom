@@ -61,8 +61,9 @@ export default function Home() {
           <strong>
             Kerneloom is an ONNX optimization toolkit for sensor models.
           </strong>{" "}
-          It uses ONNX Runtime to build INT8 candidates, checks them against
-          explicit constraints, and reports what passed, failed, or changed.
+          It uses ONNX Runtime to compare INT8 and optional storage candidates,
+          checks them against explicit constraints, and reports what passed,
+          failed, or changed.
         </p>
         <span>By Lab Ambient</span>
       </div>
@@ -95,7 +96,8 @@ export default function Home() {
               <h3>Explore a bounded set of candidates</h3>
               <p>
                 Dynamic INT8, static QDQ, calibration sampling, and selected
-                layer exclusions. FP32 gets runtime optimizations too.
+                layer exclusions, plus optional FP16 weight storage. FP32 gets
+                runtime optimizations too.
               </p>
             </div>
           </li>
@@ -114,48 +116,50 @@ export default function Home() {
       <section className="evidence">
         <div>
           <h2>
-            Measured results before
-            <br />a victory lap.
+            Smaller files.
+            <br />
+            Measured gains.
           </h2>
           <p>
-            A smaller graph isn’t always faster. A higher average score can
-            still hide a bad individual result. Our reports keep those tradeoffs
-            visible.
+            On three Linux sensor models, selected INT8 files were 74.5% smaller
+            and p50 latency was 9.5–21.4% lower than ORT FP32. On macOS ARM,
+            storage candidates halved files with unchanged test accuracy. Every
+            run, including failed budgets, is published.
           </p>
-          <Link className="button light" href="/docs/benchmarks/">
+          <Link className="button light" href="/docs/deployment-results/">
             See measured results ↗
           </Link>
         </div>
         <div className="evidence-sheet">
           <div className="sheet-head">
-            <span>What a report tells you</span>
-            <span>FP32 → INT8</span>
+            <span>Six models · two platforms</span>
+            <span>DSADS study</span>
           </div>
           <dl>
             <div>
-              <dt>Representation fidelity</dt>
-              <dd>Worst-case + per condition</dd>
+              <dt>Linux · larger models</dt>
+              <dd>74.5% smaller files</dd>
             </div>
             <div>
-              <dt>Local inference latency</dt>
-              <dd>p50 / p95 · CPU</dd>
+              <dt>Linux · p50 vs ORT FP32</dt>
+              <dd>9.5–21.4% lower</dd>
             </div>
             <div>
-              <dt>Model footprint</dt>
-              <dd>Actual graph bytes</dd>
+              <dt>ARM · storage candidate</dt>
+              <dd>49.3–49.8% smaller files</dd>
             </div>
             <div>
-              <dt>Labeled evaluation</dt>
-              <dd>Accuracy + macro F1</dd>
+              <dt>ARM · test accuracy</dt>
+              <dd>Unchanged in 6/6 models</dd>
             </div>
             <div>
-              <dt>Failed candidates</dt>
-              <dd>Retained, with reasons</dd>
+              <dt>ARM · independent budget</dt>
+              <dd>5/6 pass · one 5.2% regression</dd>
             </div>
           </dl>
           <p>
-            Task metrics require explicit class scores and labels. No universal
-            speedup or accuracy claim.
+            Direct matched recipes can produce the same graphs. See all models,
+            baselines, hardware limits and failed selections.
           </p>
         </div>
       </section>

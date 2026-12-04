@@ -73,7 +73,7 @@ rejected by the predeclared default quality constraints; the result is intention
 
 ## Native deployment gate and Linux reproduction
 
-The final local integrated suite passes **77 tests**. Optional `export-ambit --verify-with`
+The final local integrated suite passes **93 tests**. Optional `export-ambit --verify-with`
 executes native validation before committing a package; real TCN export passed, while the
 attention mismatch rejected the export and left no destination directory. Investigation found
 native ORT 1.23.2 versus Python ORT 1.32.0: disabling Python graph optimization brought a sampled
@@ -83,3 +83,12 @@ optimization paths, but a specific fusion/kernel root cause is not established.
 The same real-data protocol completed on a clean Ubuntu x86_64 runner; its separate result
 file records an accepted single-node exclusion under unchanged thresholds. See the experiment
 README for the environmental and retraining differences. Do not merge results across devices.
+
+## Two-platform sensor deployment study
+
+The [DSADS results](deployment-results.md) include six trained models per platform, all
+candidate decisions, matched direct ORT/storage baselines and fresh-process measurements.
+Linux larger MLPs: 74.5% smaller files, 9.5–21.4% lower p50 than ORT FP32, all task budgets
+pass. ARM storage: 49.3–49.8% smaller, accuracy unchanged, five of six independent resource
+checks pass (one 5.2% latency regression). One smaller Linux model was not selected.
+These are bounded deployment findings, not a claim of a new kernel or universal superiority.

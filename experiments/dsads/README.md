@@ -1,6 +1,6 @@
 # Sensor deployment budgets: six-model DSADS study
 
-Kerneloom's storage candidate reduced ONNX file size **49.3–49.8%** across six trained models,
+On macOS ARM, Kerneloom's storage candidate reduced ONNX file size **49.3–49.8%** across six trained models,
 with **unchanged test accuracy** in all six. Five of six independent measurements met the
 predeclared ≤5% p50 regression budget; one measured **5.2% regression** and is a failed
 confirmation. This is a file-size benefit with FP32 compute, not an inference speedup or
@@ -103,3 +103,16 @@ reported alongside the selection. No OpenVINO/TensorRT/ExecuTorch superiority is
 Kerneloom's demonstrated advantage over its previous workflow is finding a practical storage
 option when INT8 does not meet the deployment budget; manually configuring the identical
 transform achieves the same representation and backend behavior.
+
+## Linux protocol reproduction
+
+[GitHub Actions run](https://github.com/lab-ambient/kerneloom/actions/runs/47245807625)
+executed both fixed protocols without changing budgets. Full records:
+[v1 INT8](results-int8-linux.json), [v2 storage follow-up](results-storage-linux.json).
+Three larger models selected dynamic INT8 (74.5% smaller; 9.5–21.4% lower p50 than ORT FP32
+in v2) and passed independent task/resource checks. Two smaller models selected FP16 storage
+and passed; the third had no feasible candidate on validation and was not reselected after test.
+The equivalent direct INT8 baseline uses the same graph; no advantage over that recipe is claimed.
+The hosted runner CPU model was not captured. Linux retrained its own references with the same
+protocol; this is not a same-binary cross-device comparison. See the generated
+[complete tables](../../docs/deployment-results.md) for all baselines and failures.

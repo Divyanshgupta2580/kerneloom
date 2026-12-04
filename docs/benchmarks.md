@@ -1,5 +1,7 @@
 # Benchmark results: speed, size and accuracy
 
+**New:** [Six-model deployment study: 49.3–49.8% smaller files, with FP32 compute](deployment-results.md). The UCI HAR results below remain unchanged as the earlier baseline.
+
 **Does Kerneloom beat direct ONNX Runtime on speed? Not in these experiments.** Both runs compare scikit-learn, optimized ORT FP32, direct ORT INT8 and Kerneloom's selection on 2,947 held-out UCI HAR examples. Kerneloom uses ORT's quantizers and execution backend.
 
 The observed advantage over scikit-learn comes from executing an exported model with ORT. It is **not evidence of a faster Kerneloom quantization algorithm**. The tables below show both baselines so the comparison is explicit.

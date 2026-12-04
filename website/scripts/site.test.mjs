@@ -84,3 +84,52 @@ test("benchmark downloads match original evidence and rendered metrics match eac
   assert.ok(html.includes("No optimized candidate selected"));
   assert.ok(html.includes("not a gain over ORT"));
 });
+
+test("deployment evidence retains all platforms, baselines and failed budgets", () => {
+  const html = fs.readFileSync(
+    path.join(root, "docs/deployment-results/index.html"),
+    "utf8",
+  );
+  for (const suffix of ["macos", "linux"]) {
+    for (const stage of ["int8", "storage"]) {
+      const name = `results-${stage}-${suffix}.json`;
+      const source = fs.readFileSync(`../experiments/dsads/${name}`);
+      assert.deepEqual(
+        fs.readFileSync(path.join(root, "data", "dsads-" + name)),
+        source,
+      );
+      if (stage !== "storage") continue;
+      const record = JSON.parse(source);
+      assert.equal(record.runs.length, 6);
+      for (const run of record.runs) {
+        for (const result of Object.values(run.results)) {
+          assert.ok(
+            html.includes(result.isolated_measurement.p50_ms.toFixed(6)),
+          );
+          assert.ok(
+            html.includes(result.isolated_measurement.p95_ms.toFixed(6)),
+          );
+          assert.ok(
+            html.includes(
+              (result.task.candidate.accuracy * 100).toFixed(3) + "%",
+            ),
+          );
+          assert.ok(html.includes(result.bytes.toLocaleString("en-US")));
+        }
+        const selected = run.results.kerneloom_selected;
+        if (selected) {
+          const equivalent =
+            run.selection.selected === "fp16_storage"
+              ? "direct_fp16_storage"
+              : "ort_dynamic";
+          assert.equal(selected.sha256, run.results[equivalent].sha256);
+        }
+      }
+    }
+  }
+  assert.ok(html.includes("5.2% regression"));
+  assert.ok(html.includes("FAIL"));
+  assert.ok(html.includes("No feasible candidate"));
+  assert.ok(html.includes("not over an equivalent direct INT8 call"));
+  assert.ok(html.includes("not a new previously unseen external test"));
+});
