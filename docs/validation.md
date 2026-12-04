@@ -70,3 +70,16 @@ The real-data [UCI HAR experiment](../experiments/uci-har/README.md) trains a mo
 classifier and evaluates 2,947 held-out examples. It includes direct ORT and scikit-learn baselines,
 repeated timings, and classification-metric parity checks. All six optimization candidates were
 rejected by the predeclared default quality constraints; the result is intentionally preserved.
+
+## Native deployment gate and Linux reproduction
+
+The final local integrated suite passes **77 tests**. Optional `export-ambit --verify-with`
+executes native validation before committing a package; real TCN export passed, while the
+attention mismatch rejected the export and left no destination directory. Investigation found
+native ORT 1.23.2 versus Python ORT 1.32.0: disabling Python graph optimization brought a sampled
+output close to native, while extended/all optimizations diverged. This suggests differing
+optimization paths, but a specific fusion/kernel root cause is not established.
+
+The same real-data protocol completed on a clean Ubuntu x86_64 runner; its separate result
+file records an accepted single-node exclusion under unchanged thresholds. See the experiment
+README for the environmental and retraining differences. Do not merge results across devices.

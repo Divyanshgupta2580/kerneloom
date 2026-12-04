@@ -99,3 +99,5 @@ The result includes runtime loading, operator counts, targeted/untargeted nodes 
 when `--data` is provided, finite-output execution results. Without data it does not execute
 real input cases. Target eligibility does not guarantee a successful transformation, numerical
 quality, task accuracy or a resource benefit; run `optimize` and independent evaluation next.
+
+`export-ambit --verify-with /absolute/path/to/ambit` runs native validation before committing the output directory. Validation failure or timeout aborts export. Omit it only when you will validate the package separately on the target.

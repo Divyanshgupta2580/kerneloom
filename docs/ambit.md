@@ -35,5 +35,18 @@ Exported requests contain the supplied input values. Use cases you may redistrib
 the original model's license/provenance before publishing a package; export does not grant
 additional rights or automatically recover checkpoint metadata.
 
-`export-ambit` does not install Ambit or execute native validation. A successful export must
+`export-ambit` does not install Ambit. Without `--verify-with`, a successful export must
 still be followed by `ambit validate` on the actual deployment backend.
+
+## Validate before committing an export
+
+Use `--verify-with /absolute/path/to/ambit` to execute the intended native runtime against the
+staged package before publishing the output directory. A nonzero validation result, missing
+executable or timeout aborts the export; no finished package is left at `--out`. Without this
+option, exporting only creates a package and you must validate it separately.
+
+Local native checks of the new synthetic architecture examples passed all 24 cases for TCN
+and LSTM. The attention candidate failed with a numerical mismatch on the installed native
+backend. Its successful Python/ORT optimization does **not** establish Ambit compatibility.
+The discrepancy has not been attributed to a specific kernel or runtime version; no tolerance
+was relaxed to hide it. Revalidate on your actual deployment environment.

@@ -60,6 +60,10 @@ def main(argv=None):
     bridge.add_argument("--cases", required=True)
     bridge.add_argument("--out", required=True)
     bridge.add_argument("--name", default="kerneloom-encoder")
+    bridge.add_argument(
+        "--verify-with",
+        help="local Ambit executable; reject export unless native validation passes",
+    )
     args = parser.parse_args(argv)
     try:
         if args.command == "doctor":
@@ -97,8 +101,15 @@ def main(argv=None):
             )
         else:
             result = {
-                "package": str(export_ambit(args.model, args.cases, args.out, args.name)),
-                "next": "Run the installed Ambit native CLI: ambit validate <package>",
+                "package": str(
+                    export_ambit(
+                        args.model, args.cases, args.out, args.name, verify_with=args.verify_with
+                    )
+                ),
+                "native_validation": "passed" if args.verify_with is not None else "not_run",
+                "next": "Native conformance passed; review task quality before deployment"
+                if args.verify_with is not None
+                else "Run the installed Ambit native CLI: ambit validate <package>",
             }
         print(json.dumps(result, indent=2, allow_nan=False))
         return 0

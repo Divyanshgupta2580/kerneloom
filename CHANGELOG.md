@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add optional native Ambit verification before committing an exported package.
+- Reproduce the UCI HAR protocol on Ubuntu x86_64 and preserve platform-dependent selection outcomes.
+
 - Add a reproducible UCI HAR feature-classifier experiment with direct ORT baselines and negative results.
 - Add explicit labeled classification evaluation with accuracy, F1 and confusion matrices.
 - Extend synthetic architecture fixtures to residual temporal convolution, LSTM and attention.

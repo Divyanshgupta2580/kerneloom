@@ -1,6 +1,7 @@
 """Conservative Ambit 0.2 package writer for already optimized stock-ONNX graphs."""
 
 import shutil
+import subprocess
 from pathlib import Path
 
 from .contracts import (
@@ -15,7 +16,7 @@ from .contracts import (
 from .metrics import outputs
 
 
-def export_ambit(model, data, destination, name="kerneloom-encoder"):
+def export_ambit(model, data, destination, name="kerneloom-encoder", *, verify_with=None):
     import re
 
     if not re.fullmatch(r"[a-z][a-z0-9-]{0,63}", name):
@@ -89,4 +90,23 @@ def export_ambit(model, data, destination, name="kerneloom-encoder"):
             "validation": {"cases": cases, "atol": 1e-5, "rtol": 1e-4},
         }
         write_json(root / "manifest.json", manifest)
+        if verify_with is not None:
+            executable = Path(verify_with).expanduser().resolve()
+            if not executable.is_file():
+                raise ContractError("--verify-with must name a local Ambit executable file")
+            try:
+                subprocess.run(
+                    [str(executable), "validate", str(root)],
+                    capture_output=True,
+                    text=True,
+                    timeout=30,
+                    check=True,
+                )
+            except subprocess.TimeoutExpired as error:
+                raise ContractError("Ambit native validation timed out after 30 seconds") from error
+            except subprocess.CalledProcessError as error:
+                detail = (error.stderr or error.stdout or "no validator diagnostic").strip()
+                raise ContractError(f"Ambit native validation failed: {detail[:2000]}") from error
+            except OSError as error:
+                raise ContractError(f"could not execute Ambit validator: {error}") from error
     return Path(destination)

@@ -39,8 +39,21 @@ Exported requests contain the supplied input values. Use cases you may redistrib
 the original model's license/provenance before publishing a package; export does not grant
 additional rights or automatically recover checkpoint metadata.
 
-`export-ambit` does not install Ambit or execute native validation. A successful export must
+`export-ambit` does not install Ambit. Without `--verify-with`, a successful export must
 still be followed by `ambit validate` on the actual deployment backend.
+
+## Validate before committing an export
+
+Use `--verify-with /absolute/path/to/ambit` to execute the intended native runtime against the
+staged package before publishing the output directory. A nonzero validation result, missing
+executable or timeout aborts the export; no finished package is left at `--out`. Without this
+option, exporting only creates a package and you must validate it separately.
+
+Local native checks of the new synthetic architecture examples passed all 24 cases for TCN
+and LSTM. The attention candidate failed with a numerical mismatch on the installed native
+backend. Its successful Python/ORT optimization does **not** establish Ambit compatibility.
+The discrepancy has not been attributed to a specific kernel or runtime version; no tolerance
+was relaxed to hide it. Revalidate on your actual deployment environment.
 
 
 ---
@@ -140,6 +153,15 @@ This evaluator does not train a frozen classification head, measure retrieval qu
 calibrate probabilities. To evaluate an embedding model, supply a legitimate existing head
 in the exported graph or use a separate, documented downstream evaluation. Never treat
 embedding coordinates as class logits merely to obtain an accuracy number.
+
+## Cross-platform reproduction
+
+The same UCI HAR script also completed on a clean Ubuntu x86_64 GitHub runner. Unlike the
+macOS ARM64 run, the unchanged quality gates accepted a candidate excluding the first linear
+layer, with approximately 3% graph-size reduction and slower local latency. The model was
+retrained on each platform, so the reference weights are not bitwise identical. See the
+[experiment's Linux reproduction](../experiments/uci-har/README.md#independent-linux-reproduction)
+for both environments and machine-readable evidence. This is not a universal performance claim.
 
 
 ---
@@ -247,6 +269,8 @@ The result includes runtime loading, operator counts, targeted/untargeted nodes 
 when `--data` is provided, finite-output execution results. Without data it does not execute
 real input cases. Target eligibility does not guarantee a successful transformation, numerical
 quality, task accuracy or a resource benefit; run `optimize` and independent evaluation next.
+
+`export-ambit --verify-with /absolute/path/to/ambit` runs native validation before committing the output directory. Validation failure or timeout aborts export. Omit it only when you will validate the package separately on the target.
 
 
 ---
@@ -649,6 +673,10 @@ whole-model automatic mixed-precision search or target-specific compiled kernels
 Named pretrained sensor-model adapters are not bundled. A user-supplied compatible graph can
 be tried today, but a broad assertion that all exported models are supported would be inaccurate.
 
+## Native deployment is a separate gate
+
+Local Ambit native conformance passed 24 cases each for the TCN and LSTM selected fixtures. The attention candidate failed with numerical mismatch despite passing Python/ORT optimization. Use `export-ambit --verify-with /path/to/ambit` before relying on a package; no architecture-wide native compatibility claim is made.
+
 
 ---
 
@@ -784,3 +812,16 @@ The real-data [UCI HAR experiment](../experiments/uci-har/README.md) trains a mo
 classifier and evaluates 2,947 held-out examples. It includes direct ORT and scikit-learn baselines,
 repeated timings, and classification-metric parity checks. All six optimization candidates were
 rejected by the predeclared default quality constraints; the result is intentionally preserved.
+
+## Native deployment gate and Linux reproduction
+
+The final local integrated suite passes **77 tests**. Optional `export-ambit --verify-with`
+executes native validation before committing a package; real TCN export passed, while the
+attention mismatch rejected the export and left no destination directory. Investigation found
+native ORT 1.23.2 versus Python ORT 1.32.0: disabling Python graph optimization brought a sampled
+output close to native, while extended/all optimizations diverged. This suggests differing
+optimization paths, but a specific fusion/kernel root cause is not established.
+
+The same real-data protocol completed on a clean Ubuntu x86_64 runner; its separate result
+file records an accepted single-node exclusion under unchanged thresholds. See the experiment
+README for the environmental and retraining differences. Do not merge results across devices.

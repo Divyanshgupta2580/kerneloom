@@ -120,3 +120,27 @@ Do not extrapolate microsecond-scale differences to another device or larger enc
 The comparison covers **scikit-learn and ONNX Runtime**, plus Kerneloom's workflow around ORT.
 It does not benchmark OpenVINO, TensorRT, TFLite, ExecuTorch or proprietary optimization tools.
 Those require separate comparable targets and methodology; no superiority is inferred.
+
+## Independent Linux reproduction
+
+The same script was subsequently run on a clean GitHub-hosted Ubuntu x86_64 runner:
+[workflow run](https://github.com/lab-ambient/kerneloom/actions/runs/47236541567),
+[full Linux results](results-linux-x86_64.json). It downloaded and verified the same data,
+retrained with the same seed/protocol and passed conversion/metric parity checks. Floating-point
+training is not bitwise reproducible across these platforms; the trained reference hashes and
+accuracy differ slightly. This is a reproduction of the protocol, not a timing comparison of
+identical model bytes between computers.
+
+| Linux execution path | Test accuracy | ONNX bytes | Median p50, ms |
+|---|---:|---:|---:|
+| scikit-learn FP32 | 91.788% | n/a | 0.037907 |
+| ORT FP32 | 91.788% | 153,496 | 0.006650 |
+| Direct ORT dynamic INT8 | 91.924% | 40,963 | 0.007662 |
+| Direct ORT static INT8 | 91.754% | 42,344 | 0.009665 |
+| Kerneloom selected `static_exclude_0` | 91.958% | 148,897 | 0.009184 |
+
+On this run, the single-node exclusion candidate passed the unchanged fidelity constraints
+and reduced graph size by approximately 3%. Selection optimized **size**, not latency; the
+selected graph was slower locally. The stronger full-quantization size reductions failed the
+quality gate. Neither platform establishes a general speedup. Keep environment, reference
+hash, objective and complete candidate results alongside every claimed improvement.

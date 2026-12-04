@@ -61,3 +61,12 @@ This evaluator does not train a frozen classification head, measure retrieval qu
 calibrate probabilities. To evaluate an embedding model, supply a legitimate existing head
 in the exported graph or use a separate, documented downstream evaluation. Never treat
 embedding coordinates as class logits merely to obtain an accuracy number.
+
+## Cross-platform reproduction
+
+The same UCI HAR script also completed on a clean Ubuntu x86_64 GitHub runner. Unlike the
+macOS ARM64 run, the unchanged quality gates accepted a candidate excluding the first linear
+layer, with approximately 3% graph-size reduction and slower local latency. The model was
+retrained on each platform, so the reference weights are not bitwise identical. See the
+[experiment's Linux reproduction](../experiments/uci-har/README.md#independent-linux-reproduction)
+for both environments and machine-readable evidence. This is not a universal performance claim.

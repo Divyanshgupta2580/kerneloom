@@ -54,3 +54,7 @@ whole-model automatic mixed-precision search or target-specific compiled kernels
 
 Named pretrained sensor-model adapters are not bundled. A user-supplied compatible graph can
 be tried today, but a broad assertion that all exported models are supported would be inaccurate.
+
+## Native deployment is a separate gate
+
+Local Ambit native conformance passed 24 cases each for the TCN and LSTM selected fixtures. The attention candidate failed with numerical mismatch despite passing Python/ORT optimization. Use `export-ambit --verify-with /path/to/ambit` before relying on a package; no architecture-wide native compatibility claim is made.
