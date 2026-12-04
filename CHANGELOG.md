@@ -25,3 +25,9 @@ The version identifies an alpha source tree; it does not imply a PyPI release.
 - Produce HTML/JSON experiment reports and evaluate independent examples.
 - Export compatible model packages for Ambit native validation.
 - Include seeded, untrained MLP/Conv fixtures and behavioral tests.
+
+### Deployment budget follow-up
+
+- Add explicit classification selection gates, latency/size budgets and repeated timing.
+- Add optional FP16 weight storage with FP32 compute restoration; no new kernel claim.
+- Publish all six DSADS baseline and storage-follow-up runs, including one held-out latency-budget miss.
