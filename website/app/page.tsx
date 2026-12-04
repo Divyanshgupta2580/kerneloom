@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { MeasuredComparison } from "@/components/MeasuredComparison";
+import evidence from "@/lib/deployment-data.json";
 import { Weave } from "@/components/Weave";
 import { Copy } from "@/components/Copy";
 import { repo, site, description } from "@/lib/site";
@@ -37,9 +39,28 @@ export default function Home() {
             <span>A measured step.</span>
           </h1>
           <p>
-            Bring your sensor model closer to deployment. Compare real
-            quantization candidates, protect output fidelity, and keep the
-            evidence.
+            Ship smaller sensor models. Compare quantization and storage
+            options, protect task quality, and choose against your deployment
+            budget.
+          </p>
+          <div className="hero-proof">
+            <p>
+              <strong className="result-best">
+                {evidence.bestSize.toFixed(1)}%
+              </strong>
+              <span>smaller model files</span>
+            </p>
+            <p>
+              <strong className="result-best">
+                {evidence.bestLatencyGain.toFixed(1)}%
+              </strong>
+              <span>lower p50 latency · best observed</span>
+            </p>
+          </div>
+          <p className="hero-proof-context">
+            Versus optimized ORT FP32. Three larger Linux models: 74.5% smaller,
+            9.5–21.4% lower p50.{" "}
+            <Link href="/docs/deployment-results/">Explore the evidence.</Link>
           </p>
           <div className="actions">
             <Link className="button" href="/docs/getting-started/">
@@ -54,7 +75,10 @@ export default function Home() {
             Open source · Experimental alpha
           </p>
         </div>
-        <Weave />
+        <div className="hero-visuals">
+          <Weave />
+          <MeasuredComparison />
+        </div>
       </section>
       <div className="definition">
         <p>
@@ -138,11 +162,11 @@ export default function Home() {
           <dl>
             <div>
               <dt>Linux · larger models</dt>
-              <dd>74.5% smaller files</dd>
+              <dd className="result-best">74.5% smaller files</dd>
             </div>
             <div>
               <dt>Linux · p50 vs ORT FP32</dt>
-              <dd>9.5–21.4% lower</dd>
+              <dd className="result-best">9.5–21.4% lower</dd>
             </div>
             <div>
               <dt>ARM · storage candidate</dt>
@@ -150,7 +174,7 @@ export default function Home() {
             </div>
             <div>
               <dt>ARM · test accuracy</dt>
-              <dd>Unchanged in 6/6 models</dd>
+              <dd className="result-best">Unchanged in 6/6 models</dd>
             </div>
             <div>
               <dt>ARM · independent budget</dt>

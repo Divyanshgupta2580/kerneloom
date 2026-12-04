@@ -133,3 +133,57 @@ test("deployment evidence retains all platforms, baselines and failed budgets", 
   assert.ok(html.includes("not over an equivalent direct INT8 call"));
   assert.ok(html.includes("not an independent external test"));
 });
+
+test("homepage comparisons and best-result claims derive from published evidence", () => {
+  const data = JSON.parse(fs.readFileSync("lib/deployment-data.json", "utf8"));
+  assert.equal(data.comparisons.length, 12);
+  for (const row of data.comparisons) {
+    const source = JSON.parse(
+      fs.readFileSync(
+        `../experiments/dsads/results-storage-${row.platform}.json`,
+        "utf8",
+      ),
+    );
+    const run = source.runs.find(
+      (r) =>
+        r.architecture.slice(1, -1).join("→") === row.model &&
+        r.seed === row.seed,
+    );
+    assert.ok(run);
+    assert.equal(row.baseline.bytes, run.results.ort_fp32.bytes);
+    assert.equal(
+      row.baseline.latency,
+      run.results.ort_fp32.isolated_measurement.p50_ms,
+    );
+    assert.equal(row.selected?.bytes, run.results.kerneloom_selected?.bytes);
+    assert.equal(
+      row.selected?.latency,
+      run.results.kerneloom_selected?.isolated_measurement.p50_ms,
+    );
+    assert.equal(
+      row.selected?.accuracy,
+      run.results.kerneloom_selected?.task.candidate.accuracy,
+    );
+    assert.equal(
+      row.passed,
+      Boolean(run.test_quality_pass && run.test_resource_pass),
+    );
+  }
+  const pass = data.comparisons.filter((r) => r.selected && r.passed);
+  assert.equal(
+    data.bestLatencyGain,
+    Math.max(
+      ...pass.map((r) => 100 * (1 - r.selected.latency / r.baseline.latency)),
+    ),
+  );
+  assert.equal(
+    data.bestSize,
+    Math.max(
+      ...pass.map((r) => 100 * (1 - r.selected.bytes / r.baseline.bytes)),
+    ),
+  );
+  const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.ok(home.includes(data.bestLatencyGain.toFixed(1) + "%"));
+  assert.ok(home.includes("best observed"));
+  assert.ok(home.includes("Versus optimized ORT FP32"));
+});

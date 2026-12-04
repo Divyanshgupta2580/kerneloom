@@ -596,6 +596,15 @@ Source: https://lab-ambient.github.io/kerneloom/docs/deployment-results/
 
 # Deployment results: smaller files, measured CPU gains
 
+
+<div class="result-highlights">
+<p><strong class="result-best">74.5% smaller</strong><br>ONNX files · all three larger Linux models</p>
+<p><strong class="result-best">21.4% lower latency</strong><br>Best observed p50 · Linux 512→256, seed 19</p>
+<p><strong class="result-best">6/6 unchanged accuracy</strong><br>ARM storage models · 5/6 latency budgets pass</p>
+</div>
+
+Compared with optimized ORT FP32 on the same platform. The three larger Linux models measured 9.5–21.4% lower p50; the highlighted maximum is one observed run, not a universal guarantee. **Red bold highlights measured gains; summary-table highlights require both independent task and resource budgets to pass.** Exact equivalents made with direct recipes can achieve the same results.
+
 ## Linux x86_64: INT8 gains on the larger models
 
 The same fixed protocol was reproduced in [GitHub Actions](https://github.com/lab-ambient/kerneloom/actions/runs/47245807625). Three 225→512→256→19 models selected dynamic INT8: **74.5% smaller files and 9.5–21.4% lower p50 latency than optimized ORT FP32** in the storage-inclusive protocol. All three passed the declared independent task and resource budgets. Accuracy changes were 0, +0.132 and −0.044 percentage points for seeds 7/19/43. These are per-model results on one hosted runner, not a confidence interval or a guarantee across devices.
@@ -606,12 +615,12 @@ Direct ORT dynamic INT8 produces the same graph as the selected INT8 recipe. **T
 
 | Model / seed | Selection | File reduction | Test accuracy before → after | FP32 p50 ms | Selected p50 ms | Speedup vs FP32 | Independent budget |
 |---|---|---:|---|---:|---:|---:|---|
-| 128→64 / 7 | fp16_storage | 49.29% | 84.605% → 84.605% | 0.006451 | 0.006042 | 1.07× | Pass |
-| 128→64 / 19 | fp16_storage | 49.29% | 85.307% → 85.307% | 0.006157 | 0.006255 | 0.98× | Pass |
+| 128→64 / 7 | fp16_storage | <strong class="result-best">49.29%</strong> | 84.605% → 84.605% | 0.006451 | 0.006042 | <strong class="result-best">1.07×</strong> | Pass |
+| 128→64 / 19 | fp16_storage | <strong class="result-best">49.29%</strong> | 85.307% → 85.307% | 0.006157 | 0.006255 | <strong class="result-best">0.98×</strong> | Pass |
 | 128→64 / 43 | No feasible candidate | — | 86.228% → — | 0.006290 | — | — | Not selected |
-| 512→256 / 7 | dynamic_int8 | 74.54% | 86.447% → 86.447% | 0.013021 | 0.011782 | 1.11× | Pass |
-| 512→256 / 19 | dynamic_int8 | 74.54% | 86.404% → 86.535% | 0.014633 | 0.011495 | 1.27× | Pass |
-| 512→256 / 43 | dynamic_int8 | 74.54% | 84.912% → 84.868% | 0.013335 | 0.011430 | 1.17× | Pass |
+| 512→256 / 7 | dynamic_int8 | <strong class="result-best">74.54%</strong> | 86.447% → 86.447% | 0.013021 | 0.011782 | <strong class="result-best">1.11×</strong> | Pass |
+| 512→256 / 19 | dynamic_int8 | <strong class="result-best">74.54%</strong> | 86.404% → 86.535% | 0.014633 | 0.011495 | <strong class="result-best">1.27×</strong> | Pass |
+| 512→256 / 43 | dynamic_int8 | <strong class="result-best">74.54%</strong> | 84.912% → 84.868% | 0.013335 | 0.011430 | <strong class="result-best">1.17×</strong> | Pass |
 
 The Linux run trained its own references from the same data, split, seeds and epoch count; floating-point/library differences mean its weights and scores are not identical to the macOS run. It is a protocol reproduction, not a same-binary cross-device comparison. The first INT8-only search already selected all three larger models; storage adds useful coverage for smaller models. The hosted runner's CPU model was not captured (the platform processor string was empty). Environment: Linux-7.0.0-1020-azure-x86_64-with-glibc2.43, Python 3.12.16, ORT 1.32.0. No CPU-model-specific claim is made.
 
@@ -627,12 +636,12 @@ Data: UCI Daily and Sports Activities, 19 classes, 2,280 test windows from two h
 
 | Model / seed | FP32 bytes | Selected bytes | File reduction | Test accuracy before → after | FP32 p50 ms | Selected p50 ms | Latency change | Independent budget |
 |---|---:|---:|---:|---|---:|---:|---:|---|
-| 128→64 / 7 | 154,191 | 78,185 | 49.29% | 84.693% → 84.693% | 0.004250 | 0.004208 | -0.99% | Pass |
+| 128→64 / 7 | 154,191 | 78,185 | <strong class="result-best">49.29%</strong> | 84.693% → 84.693% | 0.004250 | 0.004208 | -0.99% | Pass |
 | 128→64 / 19 | 154,191 | 78,185 | 49.29% | 85.307% → 85.307% | 0.004000 | 0.004208 | 5.20% | FAIL |
-| 128→64 / 43 | 154,191 | 78,185 | 49.29% | 86.228% → 86.228% | 0.004042 | 0.004042 | 0.00% | Pass |
-| 512→256 / 7 | 1,008,212 | 506,351 | 49.78% | 86.272% → 86.272% | 0.006208 | 0.006291 | 1.34% | Pass |
-| 512→256 / 19 | 1,008,212 | 506,351 | 49.78% | 86.228% → 86.228% | 0.006375 | 0.006250 | -1.96% | Pass |
-| 512→256 / 43 | 1,008,212 | 506,351 | 49.78% | 84.737% → 84.737% | 0.006667 | 0.006584 | -1.24% | Pass |
+| 128→64 / 43 | 154,191 | 78,185 | <strong class="result-best">49.29%</strong> | 86.228% → 86.228% | 0.004042 | 0.004042 | 0.00% | Pass |
+| 512→256 / 7 | 1,008,212 | 506,351 | <strong class="result-best">49.78%</strong> | 86.272% → 86.272% | 0.006208 | 0.006291 | 1.34% | Pass |
+| 512→256 / 19 | 1,008,212 | 506,351 | <strong class="result-best">49.78%</strong> | 86.228% → 86.228% | 0.006375 | 0.006250 | -1.96% | Pass |
+| 512→256 / 43 | 1,008,212 | 506,351 | <strong class="result-best">49.78%</strong> | 84.737% → 84.737% | 0.006667 | 0.006584 | -1.24% | Pass |
 
 Positive latency change means slower; negative means faster. Microsecond differences are noisy. **The 128→64 / seed 19 run failed independent confirmation at 5.2% regression**, despite passing validation. Its threshold was not loosened and the run was not discarded. Size reduction does not imply acceleration. All storage candidates also passed the default validation fidelity limits (relative L2 ≤0.1, cosine ≥0.99); classification results are not being used to disguise failure of those limits.
 

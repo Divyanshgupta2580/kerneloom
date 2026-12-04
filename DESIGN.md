@@ -8,6 +8,7 @@ colors:
   line: "#d6d8c9"
   olive: "#44513b"
   clay: "#a65332"
+  result: "#a2382e"
   olive-hover: "#2a3823"
   weave-surface: "#e9eadc"
   code-surface: "#e8e9df"
@@ -132,7 +133,7 @@ must never imply that a concept drawing is a verified benchmark.
 ## Typography
 
 Manrope is the display and body family, self-hosted through the project's font package at
-weights 400, 500 and 600. Code uses the native monospace stack. Headlines use medium weight,
+weights 400, 500, 600 and 700. Code uses the native monospace stack. Headlines use medium weight,
 close tracking and balanced wrapping; labels stay quiet and compact.
 
 The hero display uses the frontmatter clamp, with 46px at the intermediate breakpoint and
@@ -224,3 +225,20 @@ disable transitions and smooth scrolling. Do not introduce hover-only access to 
 
 ### Precision switch motion
 FP32 begins as 32 expanded strands; INT8 gathers the strands into eight compact bundles. A 1,150 ms quartic ease-out morph changes actual Bézier geometry, accompanied by a bounded clay-colored travel pulse and a subtle surface shift. Rapid reversal continues from the current geometry. No idle animation; reduced-motion preferences switch directly. The field remains explicitly conceptual.
+
+### Measured results and first-screen comparisons
+
+Warm red (`#a2382e`) and weight 700 emphasize measured gains, as requested for the public
+results. Headline maxima state their platform, baseline and best-observed scope. Summary-table
+highlights require independent quality and resource budgets to pass. Failures remain visible.
+
+The homepage combines a compact, full-width woven precision illustration with a separate
+interactive comparison. The latter reads a build-generated projection of the committed DSADS
+records; it exposes all six models on each platform, including a failed budget and no-selection
+state. File bytes and p50 use independent zero-based proportional bar scales. Changing the
+platform preserves the model and seed. No result is inferred from the concept animation.
+
+Measured bars transition over 650 ms and honor reduced motion. The hero uses 42/46px vertical
+padding (60px on wide screens); numeric highlights use max-content columns on desktop and
+balanced columns on mobile. Documentation preserves readable tables and places an evidence
+summary before the detailed protocol. Supporting claims link to full records and direct baselines.

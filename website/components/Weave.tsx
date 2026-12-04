@@ -71,6 +71,7 @@ export function Weave() {
       </div>
       <svg
         viewBox="0 0 640 430"
+        preserveAspectRatio="none"
         role="img"
         aria-label={`${compact ? "INT8: a compact eight-bundle braid" : "FP32: an expanded thirty-two-strand field"}. Concept illustration, not measured model behavior.`}
       >

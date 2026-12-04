@@ -3,6 +3,7 @@ import Link from "next/link";
 import "@fontsource/manrope/400.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
+import "@fontsource/manrope/700.css";
 import "./style.css";
 import { Mark } from "@/components/Brand";
 import { site, repo, description } from "@/lib/site";

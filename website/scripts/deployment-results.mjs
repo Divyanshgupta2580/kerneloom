@@ -165,4 +165,75 @@ md = md
     "## Protocol and reproducibility",
     linuxDetails + "## Protocol and reproducibility",
   );
+const comparisons = Object.entries({ linux, macos: v2 }).flatMap(
+  ([platform, record]) =>
+    record.runs.map((r) => {
+      const a = r.results.ort_fp32,
+        b = r.results.kerneloom_selected;
+      return {
+        id: `${platform}-${r.architecture[1]}-${r.seed}`,
+        platform,
+        model: r.architecture.slice(1, -1).join("→"),
+        seed: r.seed,
+        recipe: r.selection.selected,
+        baseline: {
+          bytes: a.bytes,
+          latency: a.isolated_measurement.p50_ms,
+          accuracy: a.task.candidate.accuracy,
+        },
+        selected: b
+          ? {
+              bytes: b.bytes,
+              latency: b.isolated_measurement.p50_ms,
+              accuracy: b.task.candidate.accuracy,
+            }
+          : null,
+        passed: Boolean(r.test_quality_pass && r.test_resource_pass),
+      };
+    }),
+);
+const qualified = comparisons.filter((r) => r.selected && r.passed);
+const bestLatency = qualified.reduce((a, b) =>
+  a.selected.latency / a.baseline.latency <
+  b.selected.latency / b.baseline.latency
+    ? a
+    : b,
+);
+const bestSize = Math.max(
+  ...qualified.map((r) => 100 * (1 - r.selected.bytes / r.baseline.bytes)),
+);
+const bestLatencyGain =
+  100 * (1 - bestLatency.selected.latency / bestLatency.baseline.latency);
+fs.writeFileSync(
+  "lib/deployment-data.json",
+  JSON.stringify(
+    { comparisons, bestLatencyId: bestLatency.id, bestLatencyGain, bestSize },
+    null,
+    2,
+  ) + "\n",
+);
+const highlights = `
+<div class="result-highlights">
+<p><strong class="result-best">${bestSize.toFixed(1)}% smaller</strong><br>ONNX files · all three larger Linux models</p>
+<p><strong class="result-best">${bestLatencyGain.toFixed(1)}% lower latency</strong><br>Best observed p50 · Linux ${bestLatency.model}, seed ${bestLatency.seed}</p>
+<p><strong class="result-best">${unchanged}/${v2.runs.length} unchanged accuracy</strong><br>ARM storage models · ${passed}/${v2.runs.length} latency budgets pass</p>
+</div>
+
+Compared with optimized ORT FP32 on the same platform. The three larger Linux models measured 9.5–21.4% lower p50; the highlighted maximum is one observed run, not a universal guarantee. **Red bold highlights measured gains; summary-table highlights require both independent task and resource budgets to pass.** Exact equivalents made with direct recipes can achieve the same results.
+
+`;
+md = md.replace("## Linux x86_64:", highlights + "## Linux x86_64:");
+// Emphasize summary-row gains only when both independent gates passed.
+md = md
+  .split("\n")
+  .map((line) => {
+    if (!line.startsWith("| ") || !line.endsWith("| Pass |")) return line;
+    const cells = line.split("|");
+    // The summary tables differ: ARM has nine columns, Linux has eight.
+    const indices = cells.length === 11 ? [4] : [3, 7];
+    for (const i of indices)
+      cells[i] = ` <strong class="result-best">${cells[i].trim()}</strong> `;
+    return cells.join("|");
+  })
+  .join("\n");
 fs.writeFileSync("../docs/deployment-results.md", md);
