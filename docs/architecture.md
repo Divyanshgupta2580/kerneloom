@@ -1,0 +1,24 @@
+# Architecture and evidence boundary
+
+`contracts` validates model/data; `calibration` chooses records; `engine` builds and evaluates
+bounded candidates; `metrics` measures fidelity/timing; `bridge` writes an optional Ambit
+package; `cli` exposes the workflow. No Runtime reimplementation or training dependency.
+
+Optimization runs snapshot the reference, preserve every candidate failure in the report,
+and never overwrite a previous experiment. Report publication is staged; crashes may leave
+an incomplete output directory during final file moves, so report.json is the completion
+record. Source files must remain stable while reading (no hostile concurrent mutation defense).
+
+Candidate graph build/execution errors are isolated. A broken reference, malformed dataset,
+invalid settings or split leakage aborts the experiment. A smaller graph that fails numerical
+constraints is not selected. Discrete outputs are compared exactly.
+
+The generated graph is not inherently portable across all ORT versions. Record the build
+backend and verify against the intended Runtime. The core permits only stock ONNX input
+models; downstream tools introducing private operators need an explicit future compatibility
+profile rather than an exception hidden in the bridge.
+
+Fidelity uses worst-case relative L2 with a 1e-8 denominator floor and worst cosine across
+float outputs per sample. Zero-to-zero cosine is 1; zero-to-nonzero is 0. This can be strict near
+zero and can reject otherwise useful candidates. Adjust development thresholds transparently.
+We do not substitute representation similarity for labeled task evaluation.

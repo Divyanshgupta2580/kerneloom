@@ -1,0 +1,247 @@
+"""Bounded ONNX PTQ experiments; failed candidates remain visible."""
+
+import html
+import math
+import platform
+import shutil
+import time
+from dataclasses import asdict, dataclass
+
+import numpy as np
+import onnx
+import onnxruntime as ort
+from onnxruntime.quantization import QuantFormat, QuantType, quantize_dynamic, quantize_static
+from onnxruntime.quantization.shape_inference import quant_pre_process
+
+from . import __version__
+from .calibration import Reader, select
+from .contracts import (
+    ContractError,
+    Dataset,
+    disjoint,
+    inspect_model,
+    output_directory,
+    session,
+    sha256,
+    write_json,
+)
+from .metrics import benchmark, fidelity, outputs
+
+
+@dataclass(frozen=True)
+class Settings:
+    calibration_count: int = 32
+    seed: int = 0
+    repeats: int = 100
+    warmup: int = 10
+    threads: int = 1
+    max_candidates: int = 6
+    max_relative_l2: float = 0.1
+    min_cosine: float = 0.99
+    objective: str = "size"
+
+    def validate(self):
+        for name, lo, hi in [
+            ("calibration_count", 1, 10000),
+            ("seed", 0, 2**32 - 1),
+            ("repeats", 1, 100000),
+            ("warmup", 0, 10000),
+            ("threads", 1, 64),
+            ("max_candidates", 1, 32),
+        ]:
+            v = getattr(self, name)
+            if type(v) is not int or not lo <= v <= hi:
+                raise ContractError(f"{name} must be an integer in [{lo}, {hi}]")
+        for name in ("max_relative_l2", "min_cosine"):
+            v = getattr(self, name)
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                raise ContractError(f"{name} must be finite")
+        if not 0 <= self.max_relative_l2 <= 10 or not -1 <= self.min_cosine <= 1:
+            raise ContractError("quality thresholds out of range")
+        if self.objective not in ("size", "latency"):
+            raise ContractError("objective must be size or latency")
+
+
+def feasible(metrics, settings):
+    return (
+        metrics["exact_outputs_match"]
+        and metrics["max_relative_l2"] <= settings.max_relative_l2
+        and metrics["min_cosine"] >= settings.min_cosine
+    )
+
+
+def choose(candidates, baseline, settings):
+    key = (
+        (lambda c: c["size_bytes"])
+        if settings.objective == "size"
+        else (lambda c: c["timing"]["p50_ms"])
+    )
+    eligible = [
+        c
+        for c in candidates
+        if c["status"] == "ok" and feasible(c["fidelity"], settings) and key(c) < key(baseline)
+    ]
+    return min(eligible, key=key)["name"] if eligible else None
+
+
+def report_html(report):
+    rows = []
+    for c in [report["baseline"], *report["candidates"]]:
+        values = [
+            c["name"],
+            c["status"],
+            c.get("size_bytes", "—"),
+            c.get("timing", {}).get("p50_ms", "—"),
+            c.get("fidelity", {}).get("max_relative_l2", "—"),
+            c.get("error", ""),
+        ]
+        rows.append("<tr>" + "".join(f"<td>{html.escape(str(v))}</td>" for v in values) + "</tr>")
+    return (
+        '<!doctype html><html lang="en"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        "<title>Kerneloom experiment</title><style>body{font:16px system-ui;max-width:1100px;"
+        "margin:40px auto;padding:20px;color:#243128;background:#f7f6f1}"
+        "table{border-collapse:collapse;width:100%}td,th{padding:12px;border-bottom:1px solid #ccd2c8;"
+        "text-align:left} .scroll{overflow:auto}</style><h1>Kerneloom experiment</h1>"
+        f"<p>Selection: <strong>{html.escape(report['selected'] or 'no_feasible_candidate')}</strong></p>"
+        "<p>Development-set representation fidelity only. Not task accuracy, held-out testing, "
+        "or a general speedup claim. Baseline uses ORT optimizations too.</p>"
+        '<div class="scroll"><table><tr><th>Candidate</th><th>Status</th><th>Bytes</th>'
+        "<th>p50 ms</th><th>Worst relative L2</th><th>Error</th></tr>"
+        + "".join(rows)
+        + "</table></div><p>See report.json for conditions, hashes, "
+        "settings, calibration IDs and environment. Timings exclude frontend processing.</p></html>"
+    )
+
+
+def optimize(model_path, calibration_manifest, validation_manifest, destination, settings=None):
+    settings = settings or Settings()
+    settings.validate()
+    info = inspect_model(model_path)
+    calibration = Dataset(calibration_manifest, info["inputs"])
+    validation = Dataset(validation_manifest, info["inputs"])
+    disjoint(calibration, validation)
+    with output_directory(destination) as root:
+        reference_path = root / "reference.onnx"
+        shutil.copyfile(model_path, reference_path)
+        model = onnx.load(reference_path)
+        # Node names are required for precise exclusion recipes.
+        used = {n.name for n in model.graph.node if n.name}
+        for i, node in enumerate(model.graph.node):
+            if not node.name:
+                name = f"kerneloom_node_{i}"
+                while name in used:
+                    name += "_"
+                node.name = name
+                used.add(name)
+        if len({n.name for n in model.graph.node}) != len(model.graph.node):
+            raise ContractError("node names must be unique for optimization recipes")
+        prepared = root / "prepared.onnx"
+        quant_pre_process(model, prepared, skip_optimization=True, skip_symbolic_shape=True)
+        baseline_session = session(reference_path, settings.threads)
+        reference_outputs = outputs(baseline_session, validation)
+        base = {
+            "name": "fp32_reference",
+            "status": "ok",
+            "size_bytes": reference_path.stat().st_size,
+            "sha256": sha256(reference_path),
+            "timing": benchmark(baseline_session, validation, settings.repeats, settings.warmup),
+            "fidelity": fidelity(reference_outputs, reference_outputs, validation.samples),
+        }
+        recipes = [
+            ("dynamic_int8", "dynamic", [], "random"),
+            ("static_random", "static", [], "random"),
+            ("static_stratified", "static", [], "stratified"),
+        ]
+        quantizable = [n.name for n in model.graph.node if n.op_type in ("MatMul", "Gemm", "Conv")]
+        for i, name in enumerate(quantizable):
+            recipes.append((f"static_exclude_{i}", "static", [name], "stratified"))
+        report = {
+            "format_version": 1,
+            "kerneloom_version": __version__,
+            "settings": asdict(settings),
+            "model": info,
+            "calibration": calibration.provenance,
+            "validation": validation.provenance,
+            "environment": {
+                "platform": platform.platform(),
+                "machine": platform.machine(),
+                "python": platform.python_version(),
+                "numpy": np.__version__,
+                "onnx": onnx.__version__,
+                "onnxruntime": ort.__version__,
+                "provider": "CPUExecutionProvider",
+            },
+            "baseline": base,
+            "candidates": [],
+            "selected": None,
+            "limitations": [
+                "No labels: fidelity is not task accuracy.",
+                "Validation selects candidates; run independent held-out evaluation.",
+                "Calibration strata use input amplitude and boolean-mask coverage.",
+                "Timing is local and order-sensitive; no RSS or energy measurement.",
+            ],
+        }
+        for name, method, excluded, strategy in recipes[: settings.max_candidates]:
+            path = root / f"{name}.onnx"
+            indices = select(calibration, settings.calibration_count, settings.seed, strategy)
+            candidate = {
+                "name": name,
+                "method": method,
+                "excluded_nodes": excluded,
+                "calibration_strategy": strategy if method == "static" else None,
+                "calibration_ids": [calibration.samples[i]["id"] for i in indices]
+                if method == "static"
+                else [],
+                "status": "failed",
+            }
+            start = time.perf_counter()
+            try:
+                if method == "dynamic":
+                    quantize_dynamic(
+                        prepared,
+                        path,
+                        weight_type=QuantType.QInt8,
+                        op_types_to_quantize=["MatMul", "Gemm"],
+                    )
+                else:
+                    quantize_static(
+                        prepared,
+                        path,
+                        Reader(calibration, indices),
+                        quant_format=QuantFormat.QDQ,
+                        activation_type=QuantType.QInt8,
+                        weight_type=QuantType.QInt8,
+                        per_channel=True,
+                        op_types_to_quantize=["MatMul", "Gemm", "Conv"],
+                        nodes_to_exclude=excluded,
+                    )
+                transformed = onnx.load(path)
+                if not any(
+                    n.op_type in ("QuantizeLinear", "DynamicQuantizeLinear", "MatMulInteger")
+                    for n in transformed.graph.node
+                ):
+                    raise ContractError("no quantizable operators transformed")
+                sess = session(path, settings.threads)
+                candidate.update(
+                    status="ok",
+                    size_bytes=path.stat().st_size,
+                    sha256=sha256(path),
+                    fidelity=fidelity(
+                        reference_outputs, outputs(sess, validation), validation.samples
+                    ),
+                    timing=benchmark(sess, validation, settings.repeats, settings.warmup),
+                )
+                candidate["quality_pass"] = feasible(candidate["fidelity"], settings)
+            except Exception as error:  # noqa: BLE001 -- isolate backend candidate failures
+                candidate["error"] = f"{type(error).__name__}: {error}"[:2000]
+                path.unlink(missing_ok=True)
+            candidate["build_and_evaluate_seconds"] = time.perf_counter() - start
+            report["candidates"].append(candidate)
+        report["selected"] = choose(report["candidates"], base, settings)
+        report["status"] = "selected" if report["selected"] else "no_feasible_candidate"
+        if report["selected"]:
+            shutil.copyfile(root / f"{report['selected']}.onnx", root / "selected.onnx")
+        write_json(root / "report.json", report)
+        (root / "report.html").write_text(report_html(report))
+    return report
