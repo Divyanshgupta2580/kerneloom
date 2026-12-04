@@ -7,8 +7,7 @@
 **Smaller sensor models. Measured trade-offs. Standard ONNX.**
 
 [![Checks](https://github.com/lab-ambient/kerneloom/actions/workflows/ci.yml/badge.svg)](https://github.com/lab-ambient/kerneloom/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-43596b.svg)](LICENSE)
-[![Status: experimental alpha](https://img.shields.io/badge/status-experimental_alpha-616b73.svg)](docs/roadmap.md)
+[Apache-2.0](LICENSE) · [Experimental alpha](docs/roadmap.md)
 
 Kerneloom compares **INT8 quantization and optional FP16 weight storage** for your existing
 ONNX sensor models, then selects a candidate only if your quality and resource budgets pass.
