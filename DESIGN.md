@@ -221,3 +221,6 @@ disable transitions and smooth scrolling. Do not introduce hover-only access to 
 - **Don't** imply that a smaller visual illustration proves a model is faster.
 - **Don't** replace the flat tonal hierarchy with decorative shadows on every panel.
 - **Don't** hide essential instructions inside animation or hover interactions.
+
+### Precision switch motion
+FP32 begins as 32 expanded strands; INT8 gathers the strands into eight compact bundles. A 1,150 ms quartic ease-out morph changes actual Bézier geometry, accompanied by a bounded clay-colored travel pulse and a subtle surface shift. Rapid reversal continues from the current geometry. No idle animation; reduced-motion preferences switch directly. The field remains explicitly conceptual.

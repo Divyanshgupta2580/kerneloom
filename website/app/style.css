@@ -210,25 +210,56 @@ footer {
   height: auto;
   margin: 8px 0 12px;
 }
-.thread {
+.weave {
+  transition: background-color 0.8s ease;
+}
+.weave.compact {
+  background-color: #e1e7d2;
+}
+.weave-toolbar button {
+  min-height: 36px;
+  min-width: 54px;
   transition:
-    stroke-width 1s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 1s,
-    transform 1s;
-  transform-origin: center;
+    background-color 0.2s,
+    color 0.2s;
 }
-.compact .thread {
-  stroke-width: 1.5px;
-  transform: scaleX(0.74);
+.weave-pulse {
+  opacity: 0;
 }
-.compact .thread:nth-child(3n) {
-  opacity: 0.18;
+.weave-moving .weave-pulse {
+  animation: weave-flow 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.cross {
-  transition: opacity 1s;
+@keyframes weave-flow {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
 }
-.compact .cross {
-  opacity: 0.18;
+.weave-state {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #b8c0a8;
+  font-size: 12px;
+  color: #44513b;
+}
+.weave-state span:first-child {
+  font-weight: 600;
+}
+.weave-state span:last-child {
+  text-align: right;
 }
 .definition {
   display: flex;
