@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MeasuredComparison } from "@/components/MeasuredComparison";
 import { ResultsAtlas } from "@/components/ResultsAtlas";
 import { Weave } from "@/components/Weave";
+import { NeuralNetwork } from "@/components/NeuralNetwork";
 import { Copy } from "@/components/Copy";
 import { repo, site, description } from "@/lib/site";
 const commands =
@@ -111,6 +112,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
+        <NeuralNetwork />
         <ol className="pipeline">
           <li>
             <h3>Bring your model</h3>

@@ -247,26 +247,6 @@ footer {
 .weave-state span:last-child {
   text-align: right;
 }
-.weave-pulse {
-  opacity: 0;
-}
-.weave-moving .weave-pulse {
-  animation: weave-flow 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes weave-flow {
-  0% {
-    stroke-dashoffset: 1;
-    opacity: 0;
-  }
-  15%,
-  75% {
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
 .definition {
   display: flex;
   align-items: center;
@@ -1285,5 +1265,222 @@ footer small {
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* Neural activity is illustrative and pauses outside the visible page. */
+.motion-toggle {
+  background: transparent;
+  border: 1px solid #aebbc5;
+  border-radius: 4px;
+  padding: 5px 11px;
+  color: var(--accent);
+  font-size: 11px;
+  min-height: 34px;
+  white-space: nowrap;
+}
+.motion-toggle:hover:not(:disabled) {
+  background: #e3e9ed;
+}
+.motion-toggle:disabled {
+  cursor: default;
+  color: var(--muted);
+}
+.signal-loop {
+  animation-play-state: paused !important;
+}
+[data-running="true"] .signal-loop {
+  animation-play-state: running !important;
+}
+.weave-neuron {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+.weave-neuron-active {
+  fill: var(--thread-accent);
+  opacity: 0;
+  animation: weave-activate 6s linear infinite;
+}
+.weave-signal {
+  opacity: 0;
+  animation: weave-transmit 6s linear infinite;
+}
+@keyframes weave-transmit {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.85;
+  }
+  65% {
+    opacity: 0.85;
+  }
+  78%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes weave-activate {
+  0%,
+  16%,
+  100% {
+    opacity: 0;
+    r: 3px;
+  }
+  4% {
+    opacity: 1;
+    r: 4.8px;
+  }
+  10% {
+    opacity: 0.7;
+    r: 3.5px;
+  }
+}
+.neural-network {
+  margin: 0 0 58px;
+  border-block: 1px solid var(--line);
+  padding: 20px 0 18px;
+}
+.neural-heading,
+.neural-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+.neural-heading p {
+  font-size: 14px;
+}
+.neural-caption {
+  font-size: 11px;
+  color: var(--muted);
+}
+.neural-network svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 12px 0 16px;
+}
+.neural-connection {
+  stroke: var(--thread-muted);
+  stroke-opacity: 0.35;
+  stroke-width: 0.8;
+}
+.neural-signal {
+  stroke: var(--thread-accent);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-dasharray: 0.08 0.92;
+  opacity: 0;
+  animation: neural-transmit 6.8s linear infinite;
+}
+.neural-node {
+  fill: var(--paper);
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+.neural-activation {
+  fill: var(--thread-accent);
+  opacity: 0;
+  animation: neural-activate 6.8s linear infinite;
+}
+.neural-ring {
+  fill: none;
+  stroke: var(--thread-accent);
+  stroke-width: 1;
+  opacity: 0;
+  animation: neural-expand 6.8s linear infinite;
+}
+.network-stages {
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 6.5%;
+  font-size: 11px;
+  color: var(--muted);
+  margin: -12px 0 20px;
+}
+.neural-node,
+.neural-connection {
+  vector-effect: non-scaling-stroke;
+}
+@keyframes neural-transmit {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.9;
+  }
+  12% {
+    stroke-dashoffset: 0;
+    opacity: 0.9;
+  }
+  14%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes neural-activate {
+  0%,
+  12%,
+  100% {
+    opacity: 0;
+  }
+  2%,
+  6% {
+    opacity: 1;
+  }
+}
+@keyframes neural-expand {
+  0% {
+    r: 5px;
+    opacity: 0;
+  }
+  2% {
+    opacity: 0.65;
+  }
+  12% {
+    r: 14px;
+    opacity: 0;
+  }
+  100% {
+    r: 14px;
+    opacity: 0;
+  }
+}
+@media (max-width: 720px) {
+  .weave-caption {
+    gap: 10px;
+    font-size: 10px;
+  }
+  .neural-network {
+    margin-bottom: 40px;
+  }
+  .neural-caption {
+    align-items: flex-start;
+    font-size: 10px;
+  }
+  .neural-caption span:last-child {
+    text-align: right;
+    max-width: 150px;
+  }
+  .neural-heading p {
+    font-size: 12px;
+  }
+  .neural-network svg {
+    min-height: 180px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-loop {
+    animation: none !important;
+  }
+  .weave-neuron-active,
+  .neural-activation {
+    opacity: 0.25;
   }
 }

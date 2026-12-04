@@ -102,15 +102,30 @@ Equivalent direct recipes and complete records are linked from the evidence sect
 ### Precision weave
 
 FP32 begins as 32 expanded strands; INT8 gathers into eight bundles. The 1,150ms quartic ease-out
-morph changes actual Bézier geometry, with a bounded travel pulse. Rapid reversal continues
-from current geometry. No idle animation. This is labeled concept artwork and never changes
-or supplies measured results.
+morph changes actual Bézier geometry. Rapid reversal continues from current geometry.
+A six-second signal sequence travels through eight selected strands, activating sixteen
+intermediate nodes. It is labeled concept artwork and never changes or supplies measured results.
+The user can pause the signals independently of switching precision.
+
+### Neural propagation
+
+The workflow includes a six-layer, 44-node network illustration. Curved connections carry
+staggered signal segments from input through four hidden layers to output. Node activations
+and expanding outlines follow the propagation, with a 6.8-second cycle. This explains the
+visual idea of a representation and is explicitly labeled as concept artwork, not live inference.
+Input/hidden/output labels use HTML so they remain readable at mobile sizes.
+
+Both illustrations share a motion controller: intersection and document-visibility observers
+pause CSS animations outside the viewport or hidden tab; explicit pause/resume retains the
+user's choice. No continuously running JavaScript animation loop is used for signal playback.
+Precision morphing alone uses a bounded requestAnimationFrame sequence.
 
 ## Accessibility and interaction
 
 Every control has a visible focus treatment. Segmented controls expose pressed state, selects
 have labels and results have readable text equivalents. Measurements use tabular numerals.
-Reduced-motion preferences disable transitions and switch the weave directly. Chart bar
+Reduced-motion preferences disable propagation loops, show static nodes and switch the weave
+directly. Visible pause buttons become a disabled “Reduced motion” indicator. Chart bar
 transitions last 650ms. All results remain available without hover interactions.
 
 Verify the hero, both chart modes, all model selections and negative outcomes at desktop,

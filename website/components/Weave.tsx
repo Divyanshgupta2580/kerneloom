@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useMotionControl } from "@/components/useMotionControl";
 
 function strand(i: number, progress: number) {
   const spread = 50 + i * 17.4;
@@ -7,13 +8,32 @@ function strand(i: number, progress: number) {
   const mix = (a: number, b: number) => a + (b - a) * progress;
   const twist = Math.sin(progress * Math.PI) * Math.sin(i * 0.19) * 45;
   const x = mix(spread, packed);
+  const midpoint = (a: number, b: number, c: number, d: number) =>
+    (a + 3 * b + 3 * c + d) / 8;
+  const upper = midpoint(
+    x,
+    mix(610 - i * 15, packed - 85) + twist,
+    mix(70 + i * 14, packed + 85) - twist,
+    mix(80 + i * 15.5, packed),
+  );
+  const lower = midpoint(
+    mix(80 + i * 15.5, packed),
+    mix(90 + i * 17, packed - 85) - twist,
+    mix(600 - i * 15, packed + 85) + twist,
+    x,
+  );
   return {
     x,
+    nodes: [
+      { x: upper, y: 126.75 },
+      { x: lower, y: 305.125 },
+    ],
     d: `M ${x} 34 C ${mix(610 - i * 15, packed - 85) + twist} 110, ${mix(70 + i * 14, packed + 85) - twist} 145, ${mix(80 + i * 15.5, packed)} 215 C ${mix(90 + i * 17, packed - 85) - twist} 285, ${mix(600 - i * 15, packed + 85) + twist} 325, ${x} 396`,
   };
 }
 
 export function Weave() {
+  const motion = useMotionControl();
   const [compact, setCompact] = useState(false);
   const [progress, setProgress] = useState(0);
   const [moving, setMoving] = useState(false);
@@ -57,6 +77,8 @@ export function Weave() {
   return (
     <div
       className={`weave ${compact ? "compact" : ""} ${moving ? "weave-moving" : ""}`}
+      ref={motion.ref}
+      data-running={motion.running}
     >
       <div className="weave-toolbar">
         <span>Precision, with purpose.</span>
@@ -86,7 +108,7 @@ export function Weave() {
           strokeDasharray="3 9"
         />
         {Array.from({ length: 32 }, (_, i) => {
-          const { x, d } = strand(i, progress);
+          const { x, d, nodes } = strand(i, progress);
           const color =
             i % 4 === 0
               ? "var(--thread-accent)"
@@ -105,9 +127,29 @@ export function Weave() {
               />
               <circle cx={x} cy="34" r={2.3 - progress * 0.7} fill={color} />
               <circle cx={x} cy="396" r={2.3 - progress * 0.7} fill={color} />
+              {i % 4 === 0 &&
+                nodes.map((node, j) => (
+                  <g key={j}>
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r="3"
+                      className="weave-neuron"
+                    />
+                    <circle
+                      cx={node.x}
+                      cy={node.y}
+                      r="3"
+                      className="weave-neuron-active signal-loop"
+                      style={{
+                        animationDelay: `${i * 0.035 + (j === 0 ? 1.25 : 3.15)}s`,
+                      }}
+                    />
+                  </g>
+                ))}
               {i % 4 === 0 && (
                 <path
-                  className="weave-pulse"
+                  className="weave-signal signal-loop"
                   d={d}
                   pathLength="1"
                   fill="none"
@@ -115,7 +157,7 @@ export function Weave() {
                   strokeWidth="4"
                   strokeLinecap="round"
                   strokeDasharray=".025 .975"
-                  style={{ animationDelay: `${i * 8}ms` }}
+                  style={{ animationDelay: `${i * 0.035}s` }}
                 />
               )}
             </g>
@@ -131,8 +173,19 @@ export function Weave() {
         </span>
       </div>
       <div className="weave-caption">
-        <span>Less weight. Keep what matters.</span>
-        <span>Concept illustration</span>
+        <span>Concept illustration · signal propagation</span>
+        <button
+          className="motion-toggle"
+          disabled={motion.reduced}
+          aria-pressed={motion.enabled && !motion.reduced}
+          onClick={motion.toggle}
+        >
+          {motion.reduced
+            ? "Reduced motion"
+            : motion.enabled
+              ? "Pause signals"
+              : "Play signals"}
+        </button>
       </div>
     </div>
   );
