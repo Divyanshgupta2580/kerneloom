@@ -53,3 +53,34 @@ test("crawler assets contain source links and no invented ratings", () => {
       .includes("aggregateRating"),
   );
 });
+
+test("benchmark downloads match original evidence and rendered metrics match each record", () => {
+  const html = fs.readFileSync(
+    path.join(root, "docs/benchmarks/index.html"),
+    "utf8",
+  );
+  for (const file of ["results.json", "results-linux-x86_64.json"]) {
+    const source = fs.readFileSync("../experiments/uci-har/" + file);
+    assert.deepEqual(fs.readFileSync(path.join(root, "data", file)), source);
+    const record = JSON.parse(source);
+    for (const row of Object.values(record.results).filter((r) =>
+      Number.isFinite(r.median_p50_ms),
+    )) {
+      assert.ok(html.includes(row.median_p50_ms.toFixed(6)));
+      assert.ok(html.includes(row.median_p95_ms.toFixed(6)));
+      assert.ok(html.includes((row.accuracy * 100).toFixed(3) + "%"));
+      assert.ok(
+        html.includes(
+          (record.results.ort_fp32.median_p50_ms / row.median_p50_ms).toFixed(
+            2,
+          ) + "×",
+        ),
+      );
+    }
+    for (const c of record.selection.candidates)
+      assert.ok(html.includes(c.fidelity.max_relative_l2.toFixed(6)));
+  }
+  assert.ok(html.includes("Not in these experiments"));
+  assert.ok(html.includes("No optimized candidate selected"));
+  assert.ok(html.includes("not a gain over ORT"));
+});

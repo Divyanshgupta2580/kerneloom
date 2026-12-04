@@ -114,7 +114,7 @@ export default function Home() {
       <section className="evidence">
         <div>
           <h2>
-            Evidence before
+            Measured results before
             <br />a victory lap.
           </h2>
           <p>
@@ -123,7 +123,7 @@ export default function Home() {
             visible.
           </p>
           <Link className="button light" href="/docs/benchmarks/">
-            Read the experiment notes ↗
+            See measured results ↗
           </Link>
         </div>
         <div className="evidence-sheet">

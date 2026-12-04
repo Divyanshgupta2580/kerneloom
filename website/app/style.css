@@ -736,3 +736,14 @@ footer small {
     animation: none !important;
   }
 }
+
+.benchmark-chart {
+  overflow-x: auto;
+  margin: 28px 0;
+}
+.benchmark-chart img {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+}
