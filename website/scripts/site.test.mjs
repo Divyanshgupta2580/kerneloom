@@ -131,5 +131,5 @@ test("deployment evidence retains all platforms, baselines and failed budgets", 
   assert.ok(html.includes("FAIL"));
   assert.ok(html.includes("No feasible candidate"));
   assert.ok(html.includes("not over an equivalent direct INT8 call"));
-  assert.ok(html.includes("not a new previously unseen external test"));
+  assert.ok(html.includes("not an independent external test"));
 });

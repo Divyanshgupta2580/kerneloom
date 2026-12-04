@@ -37,7 +37,7 @@ run settings, hardware, environment, baseline, every attempted candidate and sel
 hash. Report task metrics alongside fidelity when available. State whether results are from
 calibration, selection validation or held-out testing.
 
-[The initial validation record](validation.md) contains a synthetic fixture result. It is a
+[The validation record](validation.md) contains a synthetic fixture result. It is a
 software regression example, not a leaderboard, reproduced pretrained model or hardware claim.
 The separate [UCI HAR case study](../experiments/uci-har/README.md) adds real labeled activity
 data with a small trained feature classifier, including rejected candidates and a local latency

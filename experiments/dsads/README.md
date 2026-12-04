@@ -4,9 +4,9 @@ On macOS ARM, Kerneloom's storage candidate reduced ONNX file size **49.3–49.8
 with **unchanged test accuracy** in all six. Five of six independent measurements met the
 predeclared ≤5% p50 regression budget; one measured **5.2% regression** and is a failed
 confirmation. This is a file-size benefit with FP32 compute, not an inference speedup or
-model-memory reduction claim. All six also passed the original default numerical fidelity limits.
+model-memory reduction claim. All six also passed the default numerical fidelity limits.
 
-## What changed in the software
+## Optimization capabilities
 
 - Optional `quality_policy: classification`: validation labels explicitly gate accuracy,
   macro F1 and per-class recall. Exact discrete outputs remain mandatory; numerical fidelity
@@ -20,7 +20,7 @@ This is a standard storage representation, not a novel kernel. The direct storag
 uses the same transform and is byte-identical to the corresponding Kerneloom candidate.
 Differences between their microsecond timings are noise, not a framework advantage.
 
-## Protocol and development chronology
+## Experiment protocols
 
 [Protocol v1](protocol.json) was committed before running the first study. Training uses
 subjects 1–4; calibration subject 5; selection validation subject 6; test subjects 7–8.
@@ -32,16 +32,17 @@ V1 requires at most 1 percentage point loss in accuracy and macro F1, at most 5 
 points per-class recall loss, ≥10% file reduction and ≤5% p50 regression. All six ARM runs
 rejected the INT8-only search. Raw results: [v1](results-int8-macos.json).
 
-The validation latency failures motivated the storage candidate. [Protocol v2](protocol-storage.json)
-was then committed before the follow-up, retaining the exact references, splits and thresholds
-and adding one storage recipe. V2 reuses test subjects already reported in v1; it is a
-**development follow-up, not a new previously unseen external test**. No test-driven threshold
-or training hyperparameter changes were made. Raw results: [v2](results-storage-macos.json).
+[Protocol v2](protocol-storage.json) includes the FP16 storage recipe, using the same trained
+references, data splits and acceptance thresholds as the INT8-only protocol. It was declared
+and committed after observing INT8 validation latency failures and before running the storage
+comparison. Both protocols share test subjects: **this is not an independent external test**.
+No test-driven threshold or training hyperparameter changes were made.
+Raw results: [storage-inclusive protocol](results-storage-macos.json).
 
 Selection is committed before test evaluation. Test outcomes never reselect the model.
 One selected model missed the independent latency budget; selection does not guarantee
 performance on later runs or devices. All candidate gates, failed selections and raw timing
-rounds remain available. The old UCI HAR findings are retained separately.
+rounds remain available. The UCI HAR study has its own results and protocol.
 
 ## Data and preprocessing
 
@@ -100,15 +101,15 @@ without support cause rejection. Per-class recall is checked to avoid hiding min
 The measured paths are optimized ORT FP32, matched direct ORT dynamic/static INT8, direct FP16
 weight storage with FP32 compute, and Kerneloom's selected graph. Matching direct baselines are
 reported alongside the selection. No OpenVINO/TensorRT/ExecuTorch superiority is claimed.
-Kerneloom's demonstrated advantage over its previous workflow is finding a practical storage
-option when INT8 does not meet the deployment budget; manually configuring the identical
-transform achieves the same representation and backend behavior.
+Kerneloom selects among quantization and storage representations under explicit deployment
+budgets. Manually configuring the identical transform achieves the same representation and
+backend behavior; the toolkit provides automated comparison, selection and evidence capture.
 
 ## Linux protocol reproduction
 
 [GitHub Actions run](https://github.com/lab-ambient/kerneloom/actions/runs/47245807625)
 executed both fixed protocols without changing budgets. Full records:
-[v1 INT8](results-int8-linux.json), [v2 storage follow-up](results-storage-linux.json).
+[v1 INT8](results-int8-linux.json), [v2 storage-inclusive](results-storage-linux.json).
 Three larger models selected dynamic INT8 (74.5% smaller; 9.5–21.4% lower p50 than ORT FP32
 in v2) and passed independent task/resource checks. Two smaller models selected FP16 storage
 and passed; the third had no feasible candidate on validation and was not reselected after test.

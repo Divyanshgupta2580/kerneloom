@@ -30,9 +30,9 @@ The sixth ARM run regressed 5.2%, and one smaller Linux model had no feasible ca
 Both remain in the evidence. Direct ORT INT8 or the identical manual storage transform can
 produce the same graphs; this is not a speedup over those equivalent recipes. Kerneloom
 adds automated comparison, budget gates and traceable decisions. No consistent RAM benefit
-was established. The follow-up reused already evaluated test subjects; it is development
-evidence, not an unseen external test. Full protocols, all baselines and raw records are in
-[experiments/dsads](experiments/dsads/README.md). The earlier negative
+was established. The storage and INT8-only protocols share test subjects; their comparison is not an
+independent external test. Full protocols, all baselines and raw records are in
+[experiments/dsads](experiments/dsads/README.md). The
 [UCI HAR results](experiments/uci-har/README.md) remain available.
 
 ## Quick start

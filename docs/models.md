@@ -26,7 +26,7 @@ uv run kerneloom demo --architecture lstm --run --out artifacts/lstm-example
 uv run kerneloom demo --architecture attention --run --out artifacts/attention-example
 ```
 
-On the local development environment, these three added fixtures executed dynamic INT8
+On the local development environment, the TCN, LSTM and attention fixtures executed dynamic INT8
 candidates within default numerical thresholds. Their stratified static candidates executed
 but did not all satisfy those thresholds. Reports preserve the measurements; successful graph
 execution alone is not a successful quality result. Re-run on your own backend before relying

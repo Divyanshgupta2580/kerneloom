@@ -1,6 +1,6 @@
 # Benchmark results: speed, size and accuracy
 
-**New:** [Six-model deployment study: 49.3–49.8% smaller files, with FP32 compute](deployment-results.md). The UCI HAR results below remain unchanged as the earlier baseline.
+See also the [DSADS deployment study: file-size and CPU latency results across six models on two platforms](deployment-results.md). This page reports the UCI HAR classifier benchmarks.
 
 **Does Kerneloom beat direct ONNX Runtime on speed? Not in these experiments.** Both runs compare scikit-learn, optimized ORT FP32, direct ORT INT8 and Kerneloom's selection on 2,947 held-out UCI HAR examples. Kerneloom uses ORT's quantizers and execution backend.
 

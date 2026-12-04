@@ -2,7 +2,7 @@
 
 ## Linux x86_64: INT8 gains on the larger models
 
-The same fixed protocol was reproduced in [GitHub Actions](https://github.com/lab-ambient/kerneloom/actions/runs/47245807625). Three 225→512→256→19 models selected dynamic INT8: **74.5% smaller files and 9.5–21.4% lower p50 latency than optimized ORT FP32** in the follow-up measurements. All three passed the declared independent task and resource budgets. Accuracy changes were 0, +0.132 and −0.044 percentage points for seeds 7/19/43. These are per-model results on one hosted runner, not a confidence interval or a guarantee across devices.
+The same fixed protocol was reproduced in [GitHub Actions](https://github.com/lab-ambient/kerneloom/actions/runs/47245807625). Three 225→512→256→19 models selected dynamic INT8: **74.5% smaller files and 9.5–21.4% lower p50 latency than optimized ORT FP32** in the storage-inclusive protocol. All three passed the declared independent task and resource budgets. Accuracy changes were 0, +0.132 and −0.044 percentage points for seeds 7/19/43. These are per-model results on one hosted runner, not a confidence interval or a guarantee across devices.
 
 Two smaller models selected FP16 storage and passed independent confirmation; the third returned **no feasible candidate** because validation timing exceeded the budget. That refusal stays in the results even though a subsequent direct-storage measurement was within budget. Selection is not changed after seeing test results.
 
@@ -23,11 +23,11 @@ The Linux run trained its own references from the same data, split, seeds and ep
 
 **49.3–49.8% smaller ONNX files, unchanged test accuracy in 6/6 models.** Kerneloom selected FP16 weight storage with FP32 compute for all six trained sensor classifiers. 5/6 independent measurements met the declared ≤5% latency-regression budget; one missed it at 5.2%. This is a deployment-file advantage, not a universal speedup or RAM reduction.
 
-This study improves the previous workflow: the INT8-only search found no budget-compliant candidate in 6/6 runs. Adding a standard storage representation gave the selector another useful option. **A manually configured identical storage transform produces the same graph.** Kerneloom automates candidate comparison, policy checks and evidence capture; it does not claim a uniquely faster kernel.
+The INT8-only search found no budget-compliant candidate in 6/6 ARM runs. The search including FP16 storage selected a smaller representation under the same validation budgets. **A manually configured identical storage transform produces the same graph.** Kerneloom automates candidate comparison, policy checks and evidence capture; it does not claim a uniquely faster kernel.
 
 ## All six model runs
 
-Data: UCI Daily and Sports Activities, 19 classes, 2,280 test windows from two held-out subjects. Two feature-MLP sizes × three training seeds. The follow-up reuses subjects already evaluated in the baseline study; it is not a new previously unseen external test.
+Data: UCI Daily and Sports Activities, 19 classes, 2,280 test windows from two held-out subjects. Two feature-MLP sizes × three training seeds. The storage and INT8-only protocols share test subjects; this comparison is not an independent external test.
 
 | Model / seed | FP32 bytes | Selected bytes | File reduction | Test accuracy before → after | FP32 p50 ms | Selected p50 ms | Latency change | Independent budget |
 |---|---:|---:|---:|---|---:|---:|---:|---|
@@ -38,9 +38,9 @@ Data: UCI Daily and Sports Activities, 19 classes, 2,280 test windows from two h
 | 512→256 / 19 | 1,008,212 | 506,351 | 49.78% | 86.228% → 86.228% | 0.006375 | 0.006250 | -1.96% | Pass |
 | 512→256 / 43 | 1,008,212 | 506,351 | 49.78% | 84.737% → 84.737% | 0.006667 | 0.006584 | -1.24% | Pass |
 
-Positive latency change means slower; negative means faster. Microsecond differences are noisy. **The 128→64 / seed 19 run failed independent confirmation at 5.2% regression**, despite passing validation. Its threshold was not loosened and the run was not discarded. Size reduction does not imply acceleration. All storage candidates also passed the old default validation fidelity limits (relative L2 ≤0.1, cosine ≥0.99); classification results are not being used to disguise failure of those limits.
+Positive latency change means slower; negative means faster. Microsecond differences are noisy. **The 128→64 / seed 19 run failed independent confirmation at 5.2% regression**, despite passing validation. Its threshold was not loosened and the run was not discarded. Size reduction does not imply acceleration. All storage candidates also passed the default validation fidelity limits (relative L2 ≤0.1, cosine ≥0.99); classification results are not being used to disguise failure of those limits.
 
-## What is new in Kerneloom
+## Optimization capabilities
 
 1. An optional **FP16 weight-storage candidate**, with explicit Cast back to FP32. The graph remains portable standard ONNX. ORT may fold the constant conversion at load time; compute is not assumed to be FP16.
 2. **Deployment budgets**: minimum file reduction and maximum p50 regression alongside a declared quality policy.
@@ -190,7 +190,7 @@ Selection used validation subject 6; final metrics above use subjects 7–8. Tes
 
 Recorded December 3, 2026. Training subjects 1–4 (4,560 windows), calibration subject 5 (1,140), validation subject 6 (1,140), test subjects 7–8 (2,280). Each raw 125×45 window becomes mean/std/min/max/RMS per channel (225 features). Scaling fits training data only; saved scaler parameters are required for deployment. Inference timing excludes feature extraction and scaling.
 
-Two fixed MLP architectures, seeds 7/19/43, 40 epochs, no hyperparameter search. Convergence warnings are retained. The 84.7–86.3% test accuracy range is not SOTA or a foundation-model claim. The first protocol and the storage follow-up protocol were each committed before their corresponding runs. The follow-up was motivated by validation latency failures, keeps the exact trained references and acceptance budgets, and reuses already-reported test subjects. Further external validation is still needed.
+Two fixed MLP architectures, seeds 7/19/43, 40 epochs, no hyperparameter search. Convergence warnings are retained. The 84.7–86.3% test accuracy range is not SOTA or a foundation-model claim. The INT8-only and storage-inclusive protocols were each committed before their corresponding runs. The storage protocol was defined after observing INT8 validation latency failures. It uses the same trained references, acceptance budgets and already-evaluated test subjects. Independent external validation remains outside this study.
 
 Acceptance: at most 1 percentage point accuracy and macro-F1 loss; 5 percentage points per-class recall loss; at least 10% smaller file; at most 5% p50 regression. All classes must have validation support. Exact discrete output agreement is mandatory. Classification selection explicitly uses a different quality policy from numerical fidelity; both metrics remain reported.
 
@@ -204,7 +204,7 @@ uv run --with-requirements experiments/dsads/requirements.txt python experiments
 uv run --with-requirements experiments/dsads/requirements.txt python experiments/dsads/storage_followup.py --previous artifacts/dsads-v1 --out artifacts/dsads-v2
 ~~~
 
-[Full source and methodology](https://github.com/lab-ambient/kerneloom/tree/main/experiments/dsads) · [Use deployment policies](cli.md#explicit-deployment-policies) · [Earlier UCI HAR results](benchmarks.md)
+[Full source and methodology](https://github.com/lab-ambient/kerneloom/tree/main/experiments/dsads) · [Use deployment policies](cli.md#explicit-deployment-policies) · [UCI HAR results](benchmarks.md)
 
 ## Download the evidence
 
