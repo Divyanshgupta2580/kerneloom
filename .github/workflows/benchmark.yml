@@ -1,0 +1,24 @@
+name: reproduce-uci-har
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - run: uv sync --locked
+      - run: uv run --with-requirements experiments/uci-har/requirements.txt python experiments/uci-har/run.py --out artifacts/uci-har-run
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uci-har-experiment
+          path: |
+            artifacts/uci-har-run/results.json
+            artifacts/uci-har-run/**/report.json
+            artifacts/uci-har-run/**/report.html

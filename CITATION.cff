@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If Kerneloom contributes to your work, cite this repository and the exact commit used."
+type: software
+title: "Kerneloom: Measured ONNX optimization for sensor models"
+authors:
+  - name: Lab Ambient
+    website: https://github.com/lab-ambient
+repository-code: https://github.com/lab-ambient/kerneloom
+license: Apache-2.0
+abstract: >-
+  An experimental offline toolkit for bounded ONNX quantization experiments,
+  numerical quality constraints, provenance and reproducible reports.
+  Kerneloom uses ONNX Runtime quantization and is not a new inference runtime.
+keywords:
+  - ONNX
+  - quantization
+  - sensor models
+  - model optimization

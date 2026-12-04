@@ -1,0 +1,23 @@
+# Kerneloom documentation
+
+Kerneloom is an offline ONNX optimization toolkit for sensor models. Start with a model you
+already have, compare quantized candidates under explicit numerical constraints, and keep a
+traceable experiment report. No training is required for the current workflow.
+
+| I want to… | Read |
+|---|---|
+| Run a complete local example | [Getting started](getting-started.md) |
+| Check model and architecture coverage | [Model coverage](models.md) |
+| Supply my model and sensor windows | [Dataset contract](data-contract.md) |
+| Configure or automate commands | [CLI reference](cli.md) |
+| Understand the measurements | [Benchmark methodology](benchmarks.md) |
+| Deploy with Ambit | [Ambit integration](ambit.md) |
+| Compare Kerneloom, ONNX Runtime and Ambit | [Comparison](comparison.md) · [FAQ](faq.md) |
+| Diagnose an error | [Troubleshooting](troubleshooting.md) |
+| Understand implementation boundaries | [Architecture](architecture.md) |
+| Reproduce the real-data feature-classifier case | [UCI HAR experiment](../experiments/uci-har/README.md) |
+| Check evidence and planned work | [Validation](validation.md) · [Roadmap](roadmap.md) |
+
+The documentation describes the alpha in this repository. A runnable demonstration is not a
+claim of pretrained model quality or production readiness. Source changes and evidence updates
+are tracked in the [changelog](../CHANGELOG.md).

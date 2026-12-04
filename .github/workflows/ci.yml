@@ -2,19 +2,50 @@ name: checks
 on: [push, pull_request]
 permissions:
   contents: read
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        python: ['3.12']
+        python: ['3.12', '3.13']
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
+          enable-cache: true
       - run: uv sync --locked --group dev
       - run: uv run ruff check src tests
+      - run: uv run ruff format --check src tests
       - run: uv run pytest
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
       - run: uv build
+      - name: Install wheel into a clean environment
+        run: |
+          uv venv .smoke --python 3.12
+          uv pip install --python .smoke/bin/python dist/*.whl
+      - name: Exercise the installed CLI outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          "${{ github.workspace }}/.smoke/bin/kerneloom" doctor
+          "${{ github.workspace }}/.smoke/bin/kerneloom" demo --run --out smoke-demo
+          test -s smoke-demo/run/report.json
+          test -s smoke-demo/run/report.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-distributions
+          path: dist/*
+          if-no-files-found: error

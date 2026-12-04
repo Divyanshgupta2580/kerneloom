@@ -6,15 +6,16 @@ import numpy as np
 import onnx
 from onnx import TensorProto, helper, numpy_helper
 
+from .architectures import ARCHITECTURES, extended_encoder
 from .contracts import output_directory, write_json
 
 
 def create_demo(destination, architecture="mlp"):
-    if architecture not in ("mlp", "conv"):
-        raise ValueError("architecture must be mlp or conv")
+    if architecture not in ARCHITECTURES:
+        raise ValueError(f"architecture must be one of {ARCHITECTURES}")
     rng = np.random.default_rng(7)
     with output_directory(destination) as root:
-        # Same public contract, two graph families for pipeline coverage.
+        # Same public contract across graph families for pipeline coverage.
         inputs = [
             helper.make_tensor_value_info("signal", TensorProto.FLOAT, [1, 128, 6]),
             helper.make_tensor_value_info("present", TensorProto.BOOL, [1]),
@@ -38,7 +39,7 @@ def create_demo(destination, architecture="mlp"):
                 helper.make_node("Relu", ["hidden"], ["relu"], name="activation"),
                 helper.make_node("MatMul", ["relu", "w2"], ["embedding"], name="projection"),
             ]
-        else:
+        elif architecture == "conv":
             initializers += [
                 numpy_helper.from_array(rng.normal(0, 0.04, (64, 6, 5)).astype("f4"), "conv_w"),
                 numpy_helper.from_array(rng.normal(0, 0.05, (64, 32)).astype("f4"), "w2"),
@@ -55,6 +56,9 @@ def create_demo(destination, architecture="mlp"):
                 helper.make_node("Flatten", ["pooled"], ["flat"], axis=1, name="flatten"),
                 helper.make_node("MatMul", ["flat", "w2"], ["embedding"], name="projection"),
             ]
+        else:
+            nodes, encoder_weights = extended_encoder(architecture, rng)
+            initializers += encoder_weights
         nodes += [
             helper.make_node("Unsqueeze", ["present", "axis"], ["mask"], name="mask"),
             helper.make_node(

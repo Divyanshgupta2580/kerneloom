@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a reproducible problem with Kerneloom.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: "For security vulnerabilities, use SECURITY.md. Never attach private recordings or unlicensed weights."
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Kerneloom version or commit, OS, Python and doctor output. Remove private paths.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: Exact command and a minimal permitted fixture or steps to create it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant error or report excerpt
+      render: text

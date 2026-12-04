@@ -2,7 +2,7 @@
 
 This is evidence for the initial alpha implementation, not a sensor-model benchmark.
 
-## Executed checks
+## Initial implementation checks
 
 - 36 pytest cases passed, including actual INT8 transformations for synthetic MLP and Conv
   graphs, split contamination, malformed datasets, numerical checks, candidate backend
@@ -29,5 +29,44 @@ Graph sizes may vary across tool versions. No speedup claim is made from this sm
 
 Reproduce from the README quick start. Use fresh output directories. The test suite also
 exercises held-out evaluation; development quality figures above are selection metrics.
-No real sensor dataset, pretrained encoder, retrieval benchmark, frozen task head, memory
-benchmark or clinical evaluation was used. Those are explicit follow-up work.
+This initial synthetic run used no real sensor dataset, pretrained encoder, retrieval
+benchmark, frozen task head, memory benchmark or clinical evaluation. The real-data follow-up
+below is a separate experiment.
+
+
+## Repository hardening follow-up
+
+- The expanded suite passed 51 cases, adding batch-row fidelity regression coverage,
+  bounded NPY header inspection, external tensor-attribute rejection, clean CLI error paths,
+  runtime self-test and the complete one-command example.
+- `kerneloom doctor` executes a small CPU backend self-test and reports dependency versions.
+- `kerneloom demo --run` generates fixtures in `data/`, experiments in `run/`, and a separate
+  `evaluation.json` when a candidate is selected.
+- CI now covers Python 3.12/3.13 on Linux/macOS and installs a built wheel into a clean
+  environment before running the example. Configuration is not a claim that every remote
+  job has passed; check the repository's current Actions results.
+
+
+## Real-data follow-up
+
+The [UCI HAR case study](../experiments/uci-har/README.md) uses a small trained classifier over
+561 supplied features and subject-disjoint training, calibration, validation and test splits.
+It reports labeled test accuracy, serialized size and local latency for FP32, direct ORT recipes
+and Kerneloom candidates. It is neither a pretrained sensor encoder nor a new SOTA result.
+
+The default Kerneloom gates reject all attempted candidates in that case. Quantized graphs
+are smaller, but slower on the measured local CPU; the report retains these negative results
+instead of weakening thresholds or claiming a universal optimization benefit. Reproduction
+instructions, provenance and machine-readable measurements are in the experiment directory.
+
+## Model and task evaluation follow-up
+
+The integrated local suite now contains 71 passing tests, including five architecture fixtures,
+classification confusion matrices and batch behavior, label alignment, bounded metric memory,
+compatibility CLI execution, and readable malformed-input failures. This count is a dated local
+result, not a promise that remote CI or all platforms have passed.
+
+The real-data [UCI HAR experiment](../experiments/uci-har/README.md) trains a modest feature-based
+classifier and evaluates 2,947 held-out examples. It includes direct ORT and scikit-learn baselines,
+repeated timings, and classification-metric parity checks. All six optimization candidates were
+rejected by the predeclared default quality constraints; the result is intentionally preserved.

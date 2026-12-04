@@ -1,0 +1,101 @@
+# CLI reference
+
+Run `kerneloom --help` or `kerneloom <command> --help` for installed-version arguments.
+From a source environment, prefix commands with `uv run`.
+
+| Command | Purpose |
+|---|---|
+| `doctor` | Report the environment and check the CPU runtime |
+| `demo --out DIR` | Create an untrained synthetic MLP fixture and three data splits |
+| `demo --run --out DIR` | Create fixtures, optimize and evaluate a selected candidate |
+| `demo --architecture NAME --out DIR` | Select `mlp`, `conv`, `tcn`, `lstm` or `attention` synthetic fixtures |
+| `inspect MODEL` | Return the supported graph contract and file hash |
+| `compatibility MODEL --data JSON` | Load the graph, inventory recipe targets and optionally execute representative inputs |
+| `optimize --model MODEL --calibration JSON --validation JSON --out DIR` | Run bounded optimization experiments |
+| `evaluate --reference MODEL --model CANDIDATE --data JSON --run DIR` | Measure independent fidelity and check prior-run provenance |
+| `export-ambit --model MODEL --cases JSON --out DIR` | Write an Ambit 0.2 package for native validation |
+
+## Optimization settings
+
+Pass `--settings path/to/settings.json` to `optimize`. The file must be a strict JSON object;
+unknown keys and non-finite values are rejected.
+
+```json
+{
+  "calibration_count": 32,
+  "seed": 0,
+  "repeats": 100,
+  "warmup": 10,
+  "threads": 1,
+  "max_candidates": 6,
+  "max_relative_l2": 0.1,
+  "min_cosine": 0.99,
+  "objective": "size"
+}
+```
+
+| Setting | Meaning |
+|---|---|
+| `calibration_count` | Maximum records used by a static calibration recipe; bounded by available records |
+| `seed` | Seed for reproducible calibration selection |
+| `repeats`, `warmup` | Measured invocations and excluded warmup invocations |
+| `threads` | ORT intra-op threads; candidates and baseline share the setting |
+| `max_candidates` | Upper bound on the predefined recipe list, not a promise to generate that many |
+| `max_relative_l2` | Maximum allowed relative L2 error |
+| `min_cosine` | Minimum allowed cosine similarity |
+| `objective` | `size` minimizes graph bytes; `latency` minimizes measured p50 |
+
+Numerical thresholds are illustrative defaults, not task-level guarantees. Every non-float
+output must match exactly. A candidate must also strictly improve the selected resource objective.
+With the size objective, a smaller graph can still be slower; inspect both measurements.
+
+## Automation and exit behavior
+
+Successful commands print JSON to standard output. Validation and command errors print a
+message to standard error and return a nonzero status. `optimize` returning
+`no_feasible_candidate` is a successful completed experiment: inspect its `status`, do not
+assume that a zero exit status implies `selected.onnx` exists. `evaluate` returns measured
+fidelity and, when explicitly configured, classification metrics; it is not a task-quality
+certification or a new selection step.
+
+Each optimization directory includes the reference graph, prepared graph, successful candidate
+graphs, `report.json` and `report.html`. `selected.onnx` exists only when a candidate qualifies.
+Failed candidate graph files are removed but error records remain in `report.json`.
+
+Always pass `--run` for an evaluation tied to a previous optimization. Without it, `evaluate`
+can compare arbitrary compatible graphs but cannot check overlap with prior development data.
+
+## Classification evaluation
+
+If the graph exposes real class scores and you have independent ground truth, supply both
+label arguments together:
+
+```sh
+uv run kerneloom evaluate \
+  --reference classifier.onnx \
+  --model artifacts/classifier-run/selected.onnx \
+  --data data/test.json --run artifacts/classifier-run \
+  --labels data/test-labels.json --classification-output logits
+```
+
+`logits` is an example binding name; use the actual exported score output. The optional `task`
+section reports reference and candidate accuracy, macro F1, per-class F1, support and confusion
+matrices, plus candidate-minus-reference deltas, prediction agreement and condition slices.
+The [label contract](data-contract.md#optional-classification-labels) requires an explicit
+finite float `[batch, classes]` output and exactly matched sample IDs.
+
+These are measurements, not automatic acceptance gates. Current `optimize` selection uses
+numerical fidelity and the chosen size/latency objective. `evaluate` does not reselect the
+model or turn a poor task result into a successful task-quality certification.
+
+
+## Check a supplied model
+
+```sh
+uv run kerneloom compatibility encoder.onnx --data data/validation.json
+```
+
+The result includes runtime loading, operator counts, targeted/untargeted nodes per recipe and,
+when `--data` is provided, finite-output execution results. Without data it does not execute
+real input cases. Target eligibility does not guarantee a successful transformation, numerical
+quality, task accuracy or a resource benefit; run `optimize` and independent evaluation next.

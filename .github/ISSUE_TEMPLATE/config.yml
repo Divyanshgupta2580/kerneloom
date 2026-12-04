@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://github.com/lab-ambient/kerneloom/tree/main/docs
+    about: Installation, contracts, evaluation and troubleshooting.
+  - name: Security reporting
+    url: https://github.com/lab-ambient/kerneloom/blob/main/SECURITY.md
+    about: Report vulnerabilities privately.

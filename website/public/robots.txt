@@ -1,0 +1,4 @@
+# For project-path hosting this file is informational; the host-root robots.txt controls crawling.
+User-agent: *
+Allow: /kerneloom/
+Sitemap: https://lab-ambient.github.io/kerneloom/sitemap.xml

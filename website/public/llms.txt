@@ -1,0 +1,23 @@
+# Kerneloom
+
+> Open-source ONNX optimization experiments for sensor models, by Lab Ambient. Experimental alpha. Uses ONNX Runtime; not a separate inference engine.
+
+## Documentation
+- [ambit](https://lab-ambient.github.io/kerneloom/docs/ambit/)
+- [architecture](https://lab-ambient.github.io/kerneloom/docs/architecture/)
+- [benchmarks](https://lab-ambient.github.io/kerneloom/docs/benchmarks/)
+- [cli](https://lab-ambient.github.io/kerneloom/docs/cli/)
+- [comparison](https://lab-ambient.github.io/kerneloom/docs/comparison/)
+- [data-contract](https://lab-ambient.github.io/kerneloom/docs/data-contract/)
+- [faq](https://lab-ambient.github.io/kerneloom/docs/faq/)
+- [getting-started](https://lab-ambient.github.io/kerneloom/docs/getting-started/)
+- [models](https://lab-ambient.github.io/kerneloom/docs/models/)
+- [roadmap](https://lab-ambient.github.io/kerneloom/docs/roadmap/)
+- [troubleshooting](https://lab-ambient.github.io/kerneloom/docs/troubleshooting/)
+- [validation](https://lab-ambient.github.io/kerneloom/docs/validation/)
+
+## Source and evidence
+- [Source](https://github.com/lab-ambient/kerneloom)
+- [UCI HAR experiment](https://github.com/lab-ambient/kerneloom/tree/main/experiments/uci-har)
+
+Model support is graph-specific. Synthetic architecture fixtures are not certified pretrained checkpoints. Labeled task metrics are optional and explicit. Smaller does not imply faster; failed candidates stay visible. llms.txt is a convenience index, not a guarantee of indexing or citation.

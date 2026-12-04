@@ -19,6 +19,6 @@ models; downstream tools introducing private operators need an explicit future c
 profile rather than an exception hidden in the bridge.
 
 Fidelity uses worst-case relative L2 with a 1e-8 denominator floor and worst cosine across
-float outputs per sample. Zero-to-zero cosine is 1; zero-to-nonzero is 0. This can be strict near
+float outputs and each batch row per invocation. Zero-to-zero cosine is 1; zero-to-nonzero is 0. This can be strict near
 zero and can reject otherwise useful candidates. Adjust development thresholds transparently.
 We do not substitute representation similarity for labeled task evaluation.

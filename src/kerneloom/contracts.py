@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import math
 import shutil
 import tempfile
 import zipfile
@@ -38,7 +39,18 @@ def read_json(path):
     def constant(value):
         raise ContractError(f"non-finite JSON constant: {value}")
 
-    return json.loads(Path(path).read_text(), object_pairs_hook=pairs, parse_constant=constant)
+    def number(value):
+        parsed = float(value)
+        if not math.isfinite(parsed):
+            raise ContractError("non-finite JSON number")
+        return parsed
+
+    return json.loads(
+        Path(path).read_text(),
+        object_pairs_hook=pairs,
+        parse_constant=constant,
+        parse_float=number,
+    )
 
 
 def write_json(path, value):
@@ -71,12 +83,19 @@ def inspect_model(path):
     path = Path(path)
     if not path.is_file() or path.stat().st_size > 512 * 1024**2:
         raise ContractError("model missing or exceeds 512 MiB limit")
-    model = onnx.load(path, load_external_data=False)
+    try:
+        model = onnx.load(path, load_external_data=False)
+    except Exception as error:
+        raise ContractError(f"cannot read ONNX model: {error}") from error
     if model.functions or model.graph.sparse_initializer:
         raise ContractError("local functions and sparse initializers are unsupported")
-    for tensor in model.graph.initializer:
+
+    def check_tensor(tensor):
         if tensor.data_location == TensorProto.EXTERNAL or tensor.external_data:
             raise ContractError("external tensor data is unsupported; use a self-contained ONNX")
+
+    for tensor in model.graph.initializer:
+        check_tensor(tensor)
     for node in model.graph.node:
         if node.domain not in ("", "ai.onnx"):
             raise ContractError(f"custom operator domain is unsupported: {node.domain}")
@@ -85,7 +104,23 @@ def inspect_model(path):
             for a in node.attribute
         ):
             raise ContractError("control-flow/subgraphs are unsupported in v0.1")
-    onnx.checker.check_model(model)
+        for attr in node.attribute:
+            if attr.type == onnx.AttributeProto.TENSOR:
+                check_tensor(attr.t)
+            elif attr.type == onnx.AttributeProto.TENSORS:
+                for tensor in attr.tensors:
+                    check_tensor(tensor)
+            elif attr.type in (
+                onnx.AttributeProto.SPARSE_TENSOR,
+                onnx.AttributeProto.SPARSE_TENSORS,
+            ):
+                raise ContractError("sparse tensor attributes are unsupported")
+    try:
+        onnx.checker.check_model(model)
+    except onnx.checker.ValidationError as error:
+        raise ContractError(f"invalid ONNX graph: {error}") from error
+    if not model.graph.input or not model.graph.output:
+        raise ContractError("model must have inputs and outputs")
     types = {TensorProto.FLOAT: "float32", TensorProto.BOOL: "bool", TensorProto.INT64: "int64"}
 
     def specs(values):
@@ -122,7 +157,18 @@ def session(path, threads=1):
     options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     options.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     options.log_severity_level = 3
-    return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    try:
+        return ort.InferenceSession(str(path), options, providers=["CPUExecutionProvider"])
+    except Exception as error:
+        raise ContractError(f"ONNX Runtime could not load model: {error}") from error
+
+
+def run_session(sess, feeds):
+    """Expose backend execution failures as actionable input/runtime errors."""
+    try:
+        return sess.run(None, feeds)
+    except Exception as error:
+        raise ContractError(f"ONNX Runtime inference failed: {error}") from error
 
 
 class Dataset:
@@ -159,11 +205,34 @@ class Dataset:
                 raise ContractError("samples need nonempty id, group, condition strings")
         if len({s["id"] for s in self.samples}) != len(self.samples):
             raise ContractError("duplicate sample IDs")
-        with zipfile.ZipFile(archive) as z:
-            if sum(i.file_size for i in z.infolist()) > 512 * 1024**2:
-                raise ContractError("uncompressed dataset exceeds 512 MiB")
-            if len(z.namelist()) != len(set(z.namelist())):
-                raise ContractError("duplicate archive entries")
+        # Validate NPY headers before numpy allocates from untrusted shapes. A small ZIP
+        # can otherwise advertise enormous arrays in its embedded NPY headers.
+        try:
+            with zipfile.ZipFile(archive) as z:
+                entries = z.infolist()
+                if sum(i.file_size for i in entries) > 512 * 1024**2:
+                    raise ContractError("uncompressed dataset exceeds 512 MiB")
+                if len(z.namelist()) != len(set(z.namelist())):
+                    raise ContractError("duplicate archive entries")
+                if set(z.namelist()) != {f"{name}.npy" for name in specs}:
+                    raise ContractError("archive entries do not match model inputs")
+                for name, spec in specs.items():
+                    with z.open(f"{name}.npy") as member:
+                        version = np.lib.format.read_magic(member)
+                        if version == (1, 0):
+                            shape, _, dtype = np.lib.format.read_array_header_1_0(member)
+                        elif version == (2, 0):
+                            shape, _, dtype = np.lib.format.read_array_header_2_0(member)
+                        else:
+                            raise ContractError("dataset requires NPY format version 1 or 2")
+                        expected = [len(self.samples), *spec["shape"]]
+                        if list(shape) != expected or dtype != np.dtype(spec["dtype"]):
+                            raise ContractError(f"{name}: dataset dtype or shape mismatch")
+                        size = math.prod(shape) * dtype.itemsize
+                        if z.getinfo(f"{name}.npy").file_size - member.tell() != size:
+                            raise ContractError(f"{name}: array byte length does not match header")
+        except (zipfile.BadZipFile, EOFError) as error:
+            raise ContractError(f"invalid NPZ dataset: {error}") from error
         with np.load(archive, allow_pickle=False) as data:
             if set(data.files) != set(specs):
                 raise ContractError("dataset bindings do not match model inputs")

@@ -1,0 +1,50 @@
+# Kerneloom, ONNX Runtime and Ambit
+
+Kerneloom organizes optimization experiments. ONNX Runtime provides the quantization and
+execution backend. Ambit provides a separate model-package and inference interface. They fit
+at different points in a model's lifecycle.
+
+| Question | Kerneloom | ONNX Runtime | Ambit |
+|---|---|---|---|
+| Main role | Offline experiment workflow | Model execution and optimization APIs | Package validation and inference |
+| Produces quantized graphs | Calls ORT through bounded recipes | Supplies dynamic/static quantization APIs | Consumes a compatible graph |
+| Organizes sensor-window manifests | Yes, explicit local JSON/NPZ contract | Caller prepares the calibration reader | Caller supplies package input contract |
+| Records candidate quality and failures | Built-in experiment report | Caller can build a workflow around APIs | Package conformance is a different check |
+| Required on the deployed device | No | A compatible execution backend is needed | Only when you choose Ambit deployment |
+| Current evidence here | Synthetic workflow and local validation | Upstream documentation and project | Native validation of exported synthetic cases |
+
+ONNX Runtime supports preprocessing, dynamic/static quantization and quantization debugging.
+Static quantization uses calibration data; dynamic quantization computes activation parameters
+during execution. Quantization can change model accuracy, and excluding sensitive tensors is
+one possible mitigation. See the [official quantization guide](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html).
+
+Choose direct ORT APIs when you already know the recipe and want to control the full process.
+Choose Kerneloom when its supported graph profile and repeatable reports fit your experiment.
+Choose [Ambit](https://github.com/lab-ambient/ambit) when you want its package/runtime interface.
+Kerneloom does not claim better numerical kernels than ORT; it uses ORT's implementation.
+
+The current calibration sampler groups records by input amplitude and boolean coverage. It
+is a general heuristic, not learned sensor semantics, an activity classifier or a pretrained
+embedding model. Real encoder adapters and labeled task evaluation remain planned work.
+
+
+## PyTorch export and OpenVINO optimization
+
+| Tool | Useful when | Relationship to this repository |
+|---|---|---|
+| PyTorch | You train, fine-tune or define a model, then export a supported graph | An upstream model authoring/export route; Kerneloom starts after ONNX export |
+| OpenVINO / NNCF | You need that ecosystem's model optimization and target runtime | A separate deployment/optimization route, not a backend currently implemented here |
+
+PyTorch's ONNX exporter converts compatible PyTorch programs to ONNX for execution by other
+runtimes. Export constraints and supported operators depend on the model and exporter; a
+successful PyTorch export still needs to pass Kerneloom's fixed-shape contract.
+See [PyTorch's ONNX documentation](https://docs.pytorch.org/docs/stable/onnx.html).
+
+OpenVINO documents NNCF workflows for post-training quantization and training-time compression,
+including accuracy-controlled quantization. Kerneloom does not claim that numerical gates or
+quantization are unique to this project. It currently implements an ORT CPU workflow and has
+not benchmarked OpenVINO head to head. See the [official OpenVINO optimization guide](https://docs.openvino.ai/2025/openvino-workflow/model-optimization.html).
+
+There are no verified cross-framework speed or accuracy rankings in this repository. A fair
+comparison would use the same model, input contract, hardware, splits and labeled task metrics,
+and include failed conversions and backend-specific constraints.

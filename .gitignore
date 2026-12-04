@@ -7,3 +7,12 @@ build/
 dist/
 artifacts/
 .DS_Store
+node_modules/
+.next/
+website/out/
+*.tsbuildinfo
+website/test-results/
+website/playwright-report/
+.impeccable/cache/
+
+.impeccable/questions/

@@ -1,0 +1,340 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00-06:00",
+  "title": "Design System: Kerneloom",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Warm paper",
+        "canonical": "#f5f3eb",
+        "tonalRamp": [
+          "oklch(0.15 0.0072 85)",
+          "oklch(0.27 0.0126 85)",
+          "oklch(0.39 0.0162 85)",
+          "oklch(0.51 0.018 85)",
+          "oklch(0.63 0.018 85)",
+          "oklch(0.75 0.0144 85)",
+          "oklch(0.86 0.009 85)",
+          "oklch(0.95 0.0036 85)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Graphite olive",
+        "canonical": "#292e25",
+        "tonalRamp": [
+          "oklch(0.15 0.008 125)",
+          "oklch(0.27 0.014 125)",
+          "oklch(0.39 0.018 125)",
+          "oklch(0.51 0.02 125)",
+          "oklch(0.63 0.02 125)",
+          "oklch(0.75 0.016 125)",
+          "oklch(0.86 0.01 125)",
+          "oklch(0.95 0.004 125)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted olive text",
+        "canonical": "#626758",
+        "tonalRamp": [
+          "oklch(0.15 0.01 105)",
+          "oklch(0.27 0.0175 105)",
+          "oklch(0.39 0.0225 105)",
+          "oklch(0.51 0.025 105)",
+          "oklch(0.63 0.025 105)",
+          "oklch(0.75 0.02 105)",
+          "oklch(0.86 0.0125 105)",
+          "oklch(0.95 0.005 105)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Paper divider",
+        "canonical": "#d6d8c9",
+        "tonalRamp": [
+          "oklch(0.15 0.008 105)",
+          "oklch(0.27 0.014 105)",
+          "oklch(0.39 0.018 105)",
+          "oklch(0.51 0.02 105)",
+          "oklch(0.63 0.02 105)",
+          "oklch(0.75 0.016 105)",
+          "oklch(0.86 0.01 105)",
+          "oklch(0.95 0.004 105)"
+        ]
+      },
+      "olive": {
+        "role": "primary",
+        "displayName": "Deep olive",
+        "canonical": "#44513b",
+        "tonalRamp": [
+          "oklch(0.15 0.018 125)",
+          "oklch(0.27 0.0315 125)",
+          "oklch(0.39 0.0405 125)",
+          "oklch(0.51 0.045 125)",
+          "oklch(0.63 0.045 125)",
+          "oklch(0.75 0.036 125)",
+          "oklch(0.86 0.0225 125)",
+          "oklch(0.95 0.009 125)"
+        ]
+      },
+      "clay": {
+        "role": "secondary",
+        "displayName": "Warm clay",
+        "canonical": "#a65332",
+        "tonalRamp": [
+          "oklch(0.15 0.04 45)",
+          "oklch(0.27 0.07 45)",
+          "oklch(0.39 0.09 45)",
+          "oklch(0.51 0.1 45)",
+          "oklch(0.63 0.1 45)",
+          "oklch(0.75 0.08 45)",
+          "oklch(0.86 0.05 45)",
+          "oklch(0.95 0.02 45)"
+        ]
+      },
+      "olive-hover": {
+        "role": "primary",
+        "displayName": "Olive hover",
+        "canonical": "#2a3823",
+        "tonalRamp": [
+          "oklch(0.15 0.016 125)",
+          "oklch(0.27 0.028 125)",
+          "oklch(0.39 0.036 125)",
+          "oklch(0.51 0.04 125)",
+          "oklch(0.63 0.04 125)",
+          "oklch(0.75 0.032 125)",
+          "oklch(0.86 0.02 125)",
+          "oklch(0.95 0.008 125)"
+        ]
+      },
+      "weave-surface": {
+        "role": "neutral",
+        "displayName": "Woven field",
+        "canonical": "#e9eadc",
+        "tonalRamp": [
+          "oklch(0.15 0.008 105)",
+          "oklch(0.27 0.014 105)",
+          "oklch(0.39 0.018 105)",
+          "oklch(0.51 0.02 105)",
+          "oklch(0.63 0.02 105)",
+          "oklch(0.75 0.016 105)",
+          "oklch(0.86 0.01 105)",
+          "oklch(0.95 0.004 105)"
+        ]
+      },
+      "code-surface": {
+        "role": "neutral",
+        "displayName": "Code paper",
+        "canonical": "#e8e9df",
+        "tonalRamp": [
+          "oklch(0.15 0.006 105)",
+          "oklch(0.27 0.0105 105)",
+          "oklch(0.39 0.0135 105)",
+          "oklch(0.51 0.015 105)",
+          "oklch(0.63 0.015 105)",
+          "oklch(0.75 0.012 105)",
+          "oklch(0.86 0.0075 105)",
+          "oklch(0.95 0.003 105)"
+        ]
+      },
+      "evidence-deep": {
+        "role": "neutral",
+        "displayName": "Evidence olive",
+        "canonical": "#303b2d",
+        "tonalRamp": [
+          "oklch(0.15 0.014 130)",
+          "oklch(0.27 0.0245 130)",
+          "oklch(0.39 0.0315 130)",
+          "oklch(0.51 0.035 130)",
+          "oklch(0.63 0.035 130)",
+          "oklch(0.75 0.028 130)",
+          "oklch(0.86 0.0175 130)",
+          "oklch(0.95 0.007 130)"
+        ]
+      },
+      "evidence-surface": {
+        "role": "neutral",
+        "displayName": "Evidence paper",
+        "canonical": "#e8e9dc",
+        "tonalRamp": [
+          "oklch(0.15 0.008 105)",
+          "oklch(0.27 0.014 105)",
+          "oklch(0.39 0.018 105)",
+          "oklch(0.51 0.02 105)",
+          "oklch(0.63 0.02 105)",
+          "oklch(0.75 0.016 105)",
+          "oklch(0.86 0.01 105)",
+          "oklch(0.95 0.004 105)"
+        ]
+      },
+      "light-action": {
+        "role": "neutral",
+        "displayName": "Light action",
+        "canonical": "#e5e8d5",
+        "tonalRamp": [
+          "oklch(0.15 0.012 110)",
+          "oklch(0.27 0.021 110)",
+          "oklch(0.39 0.027 110)",
+          "oklch(0.51 0.03 110)",
+          "oklch(0.63 0.03 110)",
+          "oklch(0.75 0.024 110)",
+          "oklch(0.86 0.015 110)",
+          "oklch(0.95 0.006 110)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Action white",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(0.15 0.0 0)",
+          "oklch(0.27 0.0 0)",
+          "oklch(0.39 0.0 0)",
+          "oklch(0.51 0 0)",
+          "oklch(0.63 0 0)",
+          "oklch(0.75 0.0 0)",
+          "oklch(0.86 0.0 0)",
+          "oklch(0.95 0.0 0)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing-page hero, with responsive overrides."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Readable descriptions and documentation."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Selectable commands and machine-readable output."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "action-background",
+        "value": "background 0.2s",
+        "purpose": "Primary action hover."
+      },
+      {
+        "name": "woven-thread",
+        "value": "stroke-width 1s cubic-bezier(.16,1,.3,1), opacity 1s, transform 1s",
+        "purpose": "Conceptual FP32/INT8 illustration, disabled for reduced motion."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition: none !important; animation: none !important",
+        "purpose": "Respect prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1500px"
+      },
+      {
+        "name": "compact-desktop",
+        "value": "1000px"
+      },
+      {
+        "name": "mobile",
+        "value": "720px"
+      }
+    ],
+    "focus": {
+      "value": "3px solid #a65332; outline-offset: 5px",
+      "purpose": "Visible keyboard focus"
+    },
+    "sourceFiles": [
+      "website/app/style.css",
+      "website/app/layout.tsx",
+      "website/components/Brand.tsx",
+      "website/components/Copy.tsx",
+      "website/components/Weave.tsx"
+    ],
+    "tonalRampPolicy": "Preview-only synthesized OKLCH ramps; normative implemented primitives remain in DESIGN.md frontmatter."
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main installation or documentation action.",
+      "html": "<a class=\"ds-primary\" href=\"#\">Get started <span aria-hidden=\"true\">\u2197</span></a>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;gap:26px;background:var(--olive,#44513b);color:#fff;padding:15px 22px;border-radius:6px;font-size:14px;text-decoration:none;transition:background .2s;font-family:var(--display,'Manrope',sans-serif);}.ds-primary:hover{background:#2a3823}.ds-primary:focus-visible{outline:3px solid var(--orange,#a65332);outline-offset:5px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}"
+    },
+    {
+      "name": "Light action",
+      "kind": "button",
+      "refersTo": "button-light",
+      "description": "Readable action on the evidence section.",
+      "html": "<a class=\"ds-light\" href=\"#\">Read the evidence <span aria-hidden=\"true\">\u2197</span></a>",
+      "css": ".ds-light{display:inline-flex;align-items:center;gap:26px;background:#e5e8d5;color:#303b2d;padding:15px 22px;border-radius:6px;font-size:14px;text-decoration:none;transition:background .2s;font-family:var(--display,'Manrope',sans-serif);}.ds-light:hover{background:#fff}.ds-light:focus-visible{outline:3px solid var(--orange,#a65332);outline-offset:5px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}"
+    },
+    {
+      "name": "Copy utility",
+      "kind": "button",
+      "refersTo": "copy-button",
+      "description": "Compact clipboard action; live implementation reports its result.",
+      "html": "<button class=\"ds-copy\">Copy commands</button>",
+      "css": ".ds-copy{border:1px solid #a4ad97;color:#35412e;background:transparent;padding:6px 10px;border-radius:4px;font-size:12px;cursor:pointer;font-family:var(--display,'Manrope',sans-serif);}.ds-copy:hover{background:#dce2d0}.ds-copy:focus-visible{outline:3px solid var(--orange,#a65332);outline-offset:5px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}"
+    },
+    {
+      "name": "Documentation navigation",
+      "kind": "nav",
+      "description": "Compact reading navigation with an explicit current page.",
+      "html": "<nav class=\"ds-docnav\" aria-label=\"Documentation\"><a href=\"#\" aria-current=\"page\">Getting started</a><a href=\"#\">Model coverage</a><a href=\"#\">Benchmark methodology</a></nav>",
+      "css": ".ds-docnav{display:flex;flex-direction:column;gap:4px;font-family:var(--display,'Manrope',sans-serif);}.ds-docnav a{font-size:13px;line-height:1.5;color:var(--muted,#626758);text-decoration:none;padding:7px 10px;border-radius:4px}.ds-docnav a[aria-current=page]{background:#e4e8d5;color:#34422a}.ds-docnav a:focus-visible{outline:3px solid var(--orange,#a65332);outline-offset:5px}@media(prefers-reduced-motion:reduce){*{transition:none!important}}"
+    },
+    {
+      "name": "Command terminal",
+      "kind": "card",
+      "refersTo": "terminal",
+      "description": "Actual source installation commands, selectable and scrollable.",
+      "html": "<section class=\"ds-terminal\"><p>Start locally</p><pre><code>uv run kerneloom doctor\nuv run kerneloom demo --run --out artifacts/demo</code></pre></section>",
+      "css": ".ds-terminal{min-width:0;background:#e8e9df;color:var(--ink,#292e25);border-radius:12px;padding:24px;font-family:var(--display,'Manrope',sans-serif);}.ds-terminal p{font-size:12px;margin:0}.ds-terminal pre{font-size:13px;line-height:1.9;overflow:auto;tab-size:2}.ds-terminal code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}@media(prefers-reduced-motion:reduce){*{transition:none!important}}"
+    },
+    {
+      "name": "Evidence sheet",
+      "kind": "card",
+      "refersTo": "evidence-sheet",
+      "description": "Quiet aligned fields for a verifiable result.",
+      "html": "<section class=\"ds-evidence\"><div>UCI HAR case study</div><dl><div><dt>Selection</dt><dd>No feasible candidate</dd></div><div><dt>Result</dt><dd>Reference retained</dd></div></dl></section>",
+      "css": ".ds-evidence{padding:28px 30px;background:#e8e9dc;color:var(--ink,#292e25);border-radius:12px;font-family:var(--display,'Manrope',sans-serif);}.ds-evidence>div{font-size:12px;border-bottom:1px solid #b8bfac;padding-bottom:18px}.ds-evidence dl{margin:10px 0 20px}.ds-evidence dl>div{display:flex;justify-content:space-between;gap:24px;padding:13px 0;border-bottom:1px solid #cbd0bc;font-size:13px}.ds-evidence dd{margin:0;text-align:right;font-weight:600}@media(prefers-reduced-motion:reduce){*{transition:none!important}}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A precise tool, softly woven.",
+    "overview": "Kerneloom combines warm material colors with clear technical structure. Paper, olive and clay\nmake the interface comfortable; restrained typography, readable commands and explicit results\nkeep it a software tool. The woven signal illustration expresses the project's name and model\nprecision concept without posing as a simulation or measured result.\n\nThe established Lab Ambient direction is sophisticated, calm technology. The public experience\nuses English, avoids neon styling and generic magazine layouts, and gives working instructions\nand evidence room to be understood. Product claims come from the repository's current results.",
+    "keyCharacteristics": [
+      "Warm paper surfaces and muted natural color.",
+      "Precise sans-serif typography with conventional monospace code.",
+      "Flat sections, clear dividers and restrained rounded panels.",
+      "Real commands and evidence presented separately from conceptual artwork."
+    ],
+    "rules": [
+      {
+        "name": "The Evidence Rule",
+        "body": "Illustrations and measurements must retain distinct labels; color alone must never imply that a concept drawing is a verified benchmark.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep commands, output paths and measured evidence readable and selectable.",
+      "Do use warm surfaces, olive actions and clay accents with clear contrast.",
+      "Do preserve visible focus, responsive overflow and reduced-motion behavior.",
+      "Do label conceptual artwork separately from measured results."
+    ],
+    "donts": [
+      "Don't introduce neon gradients, glossy metallic UI or generic magazine styling.",
+      "Don't imply that a smaller visual illustration proves a model is faster.",
+      "Don't replace the flat tonal hierarchy with decorative shadows on every panel.",
+      "Don't hide essential instructions inside animation or hover interactions."
+    ]
+  }
+}

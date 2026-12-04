@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose an optimization capability or integration.
+title: "[Feature]: "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and use case
+      description: What are you trying to accomplish, and what blocks you today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include input/output contracts, backend and model profile when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: Evidence and evaluation
+      description: How would we verify the feature? Mention available permitted models/data and alternatives.

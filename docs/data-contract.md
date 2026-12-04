@@ -25,7 +25,7 @@ incorrect provenance, fuzzy duplicates or unknown exposure in a pretrained model
 
 Calibration versus validation overlap in groups, IDs or identical whole-input records is
 rejected. Selection uses validation, never claim it is final held-out testing. `evaluate --run`
-checks model identity and reused groups. Declare all conditions explicitly; they are for
+checks model identity, reused groups, sample IDs and identical complete input records. Declare all conditions explicitly; they are for
 reporting, not used as labels by the calibration sampler.
 
 The current sampler bins total float-input RMS and aggregate bool-input coverage. It does not
@@ -36,3 +36,66 @@ Maximum 10,000 invocations and 512 MiB uncompressed NPZ per manifest. Values and
 are not embedded in the optimization report; group and sample identifiers are. Use public or
 non-sensitive identifiers. Ambit conformance export intentionally embeds the provided inputs;
 only provide examples suitable for redistribution.
+
+## Write a manifest and archive
+
+For a graph whose inputs are `signal: float32[1,128,6]` and `present: bool[1]`, the following
+illustrates the file layout. Replace the random fixture with your verified, preprocessed
+windows; the snippet is not real sensor data.
+
+```python
+import json
+from pathlib import Path
+
+import numpy as np
+
+folder = Path("data/example")
+folder.mkdir(parents=True, exist_ok=False)
+rng = np.random.default_rng(7)
+np.savez_compressed(
+    folder / "windows.npz",
+    signal=rng.normal(size=(2, 1, 128, 6)).astype(np.float32),
+    present=np.ones((2, 1), dtype=bool),
+)
+manifest = {
+    "version": 1,
+    "arrays": "windows.npz",
+    "samples": [
+        {"id": "window-001", "group": "source-001", "condition": "normal"},
+        {"id": "window-002", "group": "source-002", "condition": "normal"},
+    ],
+}
+(folder / "manifest.json").write_text(json.dumps(manifest, indent=2))
+```
+
+Make separate archives/manifests for calibration, validation and testing. Use the true stable
+group identifier for each source; do not manufacture a new group when reusing its windows.
+An input mask must express the graph's actual missing-value contract. Kerneloom does not infer
+what zero means or synthesize a mask for a model that has none.
+
+## Optional classification labels
+
+Classification evaluation uses a separate strict JSON file. It does not add labels to the
+optimization manifest or infer that an embedding is a set of class scores.
+
+```json
+{
+  "version": 1,
+  "labels": {
+    "window-001": [0],
+    "window-002": [2]
+  }
+}
+```
+
+Keys must exactly match the evaluation manifest's sample IDs, without missing or extra entries.
+Each value is a list with one integer class index for each batch row in that invocation.
+For score output `[B,C]`, every label must be in `[0,C-1]`; booleans and floating-point labels
+are rejected. A batch of two examples requires two labels, such as `[0,2]`.
+
+Declare the output binding explicitly with `--classification-output`. It must contain finite
+floating-point scores shaped `[B,C]`, with at least two classes. Class index order must match
+your training/export mapping. Kerneloom uses argmax, so either logits or probabilities can
+supply scores. It does not train a classification head or turn sensor embeddings into labels.
+
+Classification evaluation bounds the combined reference/candidate confusion matrices across all conditions to 1,048,576 cells. Very large class vocabularies or condition counts are rejected before matrix allocation.

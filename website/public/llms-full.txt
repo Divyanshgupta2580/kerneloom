@@ -1,0 +1,786 @@
+# Kerneloom documentation
+
+Source: https://lab-ambient.github.io/kerneloom/docs/ambit/
+
+# Deploy an optimized graph with Ambit
+
+Kerneloom performs offline experiments. [Ambit](https://github.com/lab-ambient/ambit) provides
+model-package validation and inference. The optional export command preserves a supported
+optimized graph and writes the package metadata and conformance cases Ambit expects.
+
+## Export and validate
+
+After selecting and independently evaluating a candidate:
+
+```sh
+uv run kerneloom export-ambit \
+  --model artifacts/encoder-run/selected.onnx \
+  --cases data/public-conformance.json \
+  --out artifacts/ambit-package --name my-encoder
+ambit validate artifacts/ambit-package
+```
+
+Install/build the native `ambit` CLI separately according to its repository. It is not included
+in Kerneloom's dependencies. Use the backend version and target architecture intended for deployment.
+
+## Export profile
+
+- Standard ONNX opset 18 and stock operators.
+- float32 or bool inputs representing already aligned, preprocessed tensors.
+- Exactly two outputs: float32 `values` with batch dimension B, and bool `valid` shaped `[B]`.
+- Up to 64 explicit, non-sensitive conformance examples.
+- A package name beginning with a lowercase letter, followed by lowercase letters, digits or hyphens, up to 64 characters.
+
+The package includes `pipeline.onnx`, a manifest, artifact hashes, model-card notes, requests
+and expected outputs. Conformance targets are generated from the optimized graph itself.
+This tests runtime compatibility; it does not replace comparison with FP32 or labeled test data.
+
+Exported requests contain the supplied input values. Use cases you may redistribute. Confirm
+the original model's license/provenance before publishing a package; export does not grant
+additional rights or automatically recover checkpoint metadata.
+
+`export-ambit` does not install Ambit or execute native validation. A successful export must
+still be followed by `ambit validate` on the actual deployment backend.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/architecture/
+
+# Architecture and evidence boundary
+
+`contracts` validates model/data; `calibration` chooses records; `engine` builds and evaluates
+bounded candidates; `metrics` measures fidelity/timing; `bridge` writes an optional Ambit
+package; `cli` exposes the workflow. No Runtime reimplementation or training dependency.
+
+Optimization runs snapshot the reference, preserve every candidate failure in the report,
+and never overwrite a previous experiment. Report publication is staged; crashes may leave
+an incomplete output directory during final file moves, so report.json is the completion
+record. Source files must remain stable while reading (no hostile concurrent mutation defense).
+
+Candidate graph build/execution errors are isolated. A broken reference, malformed dataset,
+invalid settings or split leakage aborts the experiment. A smaller graph that fails numerical
+constraints is not selected. Discrete outputs are compared exactly.
+
+The generated graph is not inherently portable across all ORT versions. Record the build
+backend and verify against the intended Runtime. The core permits only stock ONNX input
+models; downstream tools introducing private operators need an explicit future compatibility
+profile rather than an exception hidden in the bridge.
+
+Fidelity uses worst-case relative L2 with a 1e-8 denominator floor and worst cosine across
+float outputs and each batch row per invocation. Zero-to-zero cosine is 1; zero-to-nonzero is 0. This can be strict near
+zero and can reject otherwise useful candidates. Adjust development thresholds transparently.
+We do not substitute representation similarity for labeled task evaluation.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/benchmarks/
+
+# Benchmark methodology
+
+Kerneloom's reports answer a narrow question: how do these candidate ONNX graphs compare
+with this reference, on these inputs, with this backend and these settings?
+
+## What is measured
+
+| Measurement | Interpretation | Does not establish |
+|---|---|---|
+| ONNX bytes | Serialized graph size | Peak RAM, flash layout or whole-application size |
+| Relative L2 | Numeric output deviation relative to reference norm | Task accuracy |
+| Cosine similarity | Directional similarity of float outputs | Calibrated confidence or label agreement |
+| Exact discrete outputs | Equality of bool/int output values | Semantic correctness of the reference |
+| p50 / p95 milliseconds | Warmed `session.run` latency including output allocation | End-to-end sensing latency, cold start or energy |
+
+The reference and candidates use the same CPUExecutionProvider, sequential execution,
+thread settings and ORT graph optimizations. Calibration selection is seeded. Timing is
+local and order-sensitive, so repeat experiments on idle target hardware before interpreting
+small differences. The current tool does not estimate confidence intervals or isolate every
+candidate into a separate process.
+
+## Avoid selection leakage
+
+Use calibration to estimate quantization parameters and validation to choose a candidate.
+Keep a separate test partition for final measurement. Choose person/source grouping before
+windowing and do not tune thresholds after reading test results. Exact duplicate detection
+cannot detect near-duplicate windows or pretraining exposure.
+
+The default numerical thresholds are starting points. Define acceptance using the real
+application's labeled metrics as well. Aggregate scores can hide condition-specific failures;
+inspect missing-channel, noise and amplitude slices separately when your data includes them.
+
+## Reporting a result
+
+Include the source model license/version, dataset/version and split policy, preprocessing,
+run settings, hardware, environment, baseline, every attempted candidate and selected model
+hash. Report task metrics alongside fidelity when available. State whether results are from
+calibration, selection validation or held-out testing.
+
+[The initial validation record](validation.md) contains a synthetic fixture result. It is a
+software regression example, not a leaderboard, reproduced pretrained model or hardware claim.
+The separate [UCI HAR case study](../experiments/uci-har/README.md) adds real labeled activity
+data with a small trained feature classifier, including rejected candidates and a local latency
+regression. It does not establish broader performance or pretrained encoder quality.
+
+## Labeled classification metrics
+
+`evaluate --labels LABELS --classification-output BINDING` adds supervised classification
+metrics for an explicit score output. It compares both the original and candidate predictions
+with ground truth and reports accuracy, macro F1, per-class F1, support, confusion matrices,
+prediction agreement and per-condition metrics. Labels are not used for current optimization
+selection; they are supplied to independent evaluation.
+
+The convention is argmax in declared class-index order; ties choose the first index. Macro F1
+averages every output class, including absent classes, and a zero F1 denominator contributes
+zero. Confusion-matrix rows are true classes and columns are predicted classes. Every batch
+row is included. A condition slice without examples of a class can therefore have a low
+macro F1 even when its observed examples are correct; inspect support with each score.
+
+This evaluator does not train a frozen classification head, measure retrieval quality or
+calibrate probabilities. To evaluate an embedding model, supply a legitimate existing head
+in the exported graph or use a separate, documented downstream evaluation. Never treat
+embedding coordinates as class logits merely to obtain an accuracy number.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/cli/
+
+# CLI reference
+
+Run `kerneloom --help` or `kerneloom <command> --help` for installed-version arguments.
+From a source environment, prefix commands with `uv run`.
+
+| Command | Purpose |
+|---|---|
+| `doctor` | Report the environment and check the CPU runtime |
+| `demo --out DIR` | Create an untrained synthetic MLP fixture and three data splits |
+| `demo --run --out DIR` | Create fixtures, optimize and evaluate a selected candidate |
+| `demo --architecture NAME --out DIR` | Select `mlp`, `conv`, `tcn`, `lstm` or `attention` synthetic fixtures |
+| `inspect MODEL` | Return the supported graph contract and file hash |
+| `compatibility MODEL --data JSON` | Load the graph, inventory recipe targets and optionally execute representative inputs |
+| `optimize --model MODEL --calibration JSON --validation JSON --out DIR` | Run bounded optimization experiments |
+| `evaluate --reference MODEL --model CANDIDATE --data JSON --run DIR` | Measure independent fidelity and check prior-run provenance |
+| `export-ambit --model MODEL --cases JSON --out DIR` | Write an Ambit 0.2 package for native validation |
+
+## Optimization settings
+
+Pass `--settings path/to/settings.json` to `optimize`. The file must be a strict JSON object;
+unknown keys and non-finite values are rejected.
+
+```json
+{
+  "calibration_count": 32,
+  "seed": 0,
+  "repeats": 100,
+  "warmup": 10,
+  "threads": 1,
+  "max_candidates": 6,
+  "max_relative_l2": 0.1,
+  "min_cosine": 0.99,
+  "objective": "size"
+}
+```
+
+| Setting | Meaning |
+|---|---|
+| `calibration_count` | Maximum records used by a static calibration recipe; bounded by available records |
+| `seed` | Seed for reproducible calibration selection |
+| `repeats`, `warmup` | Measured invocations and excluded warmup invocations |
+| `threads` | ORT intra-op threads; candidates and baseline share the setting |
+| `max_candidates` | Upper bound on the predefined recipe list, not a promise to generate that many |
+| `max_relative_l2` | Maximum allowed relative L2 error |
+| `min_cosine` | Minimum allowed cosine similarity |
+| `objective` | `size` minimizes graph bytes; `latency` minimizes measured p50 |
+
+Numerical thresholds are illustrative defaults, not task-level guarantees. Every non-float
+output must match exactly. A candidate must also strictly improve the selected resource objective.
+With the size objective, a smaller graph can still be slower; inspect both measurements.
+
+## Automation and exit behavior
+
+Successful commands print JSON to standard output. Validation and command errors print a
+message to standard error and return a nonzero status. `optimize` returning
+`no_feasible_candidate` is a successful completed experiment: inspect its `status`, do not
+assume that a zero exit status implies `selected.onnx` exists. `evaluate` returns measured
+fidelity and, when explicitly configured, classification metrics; it is not a task-quality
+certification or a new selection step.
+
+Each optimization directory includes the reference graph, prepared graph, successful candidate
+graphs, `report.json` and `report.html`. `selected.onnx` exists only when a candidate qualifies.
+Failed candidate graph files are removed but error records remain in `report.json`.
+
+Always pass `--run` for an evaluation tied to a previous optimization. Without it, `evaluate`
+can compare arbitrary compatible graphs but cannot check overlap with prior development data.
+
+## Classification evaluation
+
+If the graph exposes real class scores and you have independent ground truth, supply both
+label arguments together:
+
+```sh
+uv run kerneloom evaluate \
+  --reference classifier.onnx \
+  --model artifacts/classifier-run/selected.onnx \
+  --data data/test.json --run artifacts/classifier-run \
+  --labels data/test-labels.json --classification-output logits
+```
+
+`logits` is an example binding name; use the actual exported score output. The optional `task`
+section reports reference and candidate accuracy, macro F1, per-class F1, support and confusion
+matrices, plus candidate-minus-reference deltas, prediction agreement and condition slices.
+The [label contract](data-contract.md#optional-classification-labels) requires an explicit
+finite float `[batch, classes]` output and exactly matched sample IDs.
+
+These are measurements, not automatic acceptance gates. Current `optimize` selection uses
+numerical fidelity and the chosen size/latency objective. `evaluate` does not reselect the
+model or turn a poor task result into a successful task-quality certification.
+
+
+## Check a supplied model
+
+```sh
+uv run kerneloom compatibility encoder.onnx --data data/validation.json
+```
+
+The result includes runtime loading, operator counts, targeted/untargeted nodes per recipe and,
+when `--data` is provided, finite-output execution results. Without data it does not execute
+real input cases. Target eligibility does not guarantee a successful transformation, numerical
+quality, task accuracy or a resource benefit; run `optimize` and independent evaluation next.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/comparison/
+
+# Kerneloom, ONNX Runtime and Ambit
+
+Kerneloom organizes optimization experiments. ONNX Runtime provides the quantization and
+execution backend. Ambit provides a separate model-package and inference interface. They fit
+at different points in a model's lifecycle.
+
+| Question | Kerneloom | ONNX Runtime | Ambit |
+|---|---|---|---|
+| Main role | Offline experiment workflow | Model execution and optimization APIs | Package validation and inference |
+| Produces quantized graphs | Calls ORT through bounded recipes | Supplies dynamic/static quantization APIs | Consumes a compatible graph |
+| Organizes sensor-window manifests | Yes, explicit local JSON/NPZ contract | Caller prepares the calibration reader | Caller supplies package input contract |
+| Records candidate quality and failures | Built-in experiment report | Caller can build a workflow around APIs | Package conformance is a different check |
+| Required on the deployed device | No | A compatible execution backend is needed | Only when you choose Ambit deployment |
+| Current evidence here | Synthetic workflow and local validation | Upstream documentation and project | Native validation of exported synthetic cases |
+
+ONNX Runtime supports preprocessing, dynamic/static quantization and quantization debugging.
+Static quantization uses calibration data; dynamic quantization computes activation parameters
+during execution. Quantization can change model accuracy, and excluding sensitive tensors is
+one possible mitigation. See the [official quantization guide](https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html).
+
+Choose direct ORT APIs when you already know the recipe and want to control the full process.
+Choose Kerneloom when its supported graph profile and repeatable reports fit your experiment.
+Choose [Ambit](https://github.com/lab-ambient/ambit) when you want its package/runtime interface.
+Kerneloom does not claim better numerical kernels than ORT; it uses ORT's implementation.
+
+The current calibration sampler groups records by input amplitude and boolean coverage. It
+is a general heuristic, not learned sensor semantics, an activity classifier or a pretrained
+embedding model. Real encoder adapters and labeled task evaluation remain planned work.
+
+
+## PyTorch export and OpenVINO optimization
+
+| Tool | Useful when | Relationship to this repository |
+|---|---|---|
+| PyTorch | You train, fine-tune or define a model, then export a supported graph | An upstream model authoring/export route; Kerneloom starts after ONNX export |
+| OpenVINO / NNCF | You need that ecosystem's model optimization and target runtime | A separate deployment/optimization route, not a backend currently implemented here |
+
+PyTorch's ONNX exporter converts compatible PyTorch programs to ONNX for execution by other
+runtimes. Export constraints and supported operators depend on the model and exporter; a
+successful PyTorch export still needs to pass Kerneloom's fixed-shape contract.
+See [PyTorch's ONNX documentation](https://docs.pytorch.org/docs/stable/onnx.html).
+
+OpenVINO documents NNCF workflows for post-training quantization and training-time compression,
+including accuracy-controlled quantization. Kerneloom does not claim that numerical gates or
+quantization are unique to this project. It currently implements an ORT CPU workflow and has
+not benchmarked OpenVINO head to head. See the [official OpenVINO optimization guide](https://docs.openvino.ai/2025/openvino-workflow/model-optimization.html).
+
+There are no verified cross-framework speed or accuracy rankings in this repository. A fair
+comparison would use the same model, input contract, hardware, splits and labeled task metrics,
+and include failed conversions and backend-specific constraints.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/data-contract/
+
+# Dataset contract v1
+
+A JSON manifest references one local NPZ archive. Loading disables NumPy pickle support.
+No automatic downloads, code callbacks or arbitrary executable adapters.
+
+```json
+{
+  "version": 1,
+  "arrays": "windows.npz",
+  "samples": [
+    {"id": "window-001", "group": "person-001", "condition": "normal"},
+    {"id": "window-002", "group": "person-002", "condition": "missing-gyro"}
+  ]
+}
+```
+
+NPZ keys must match graph input names exactly. For input `signal` shaped `[1,128,6]`,
+store an array shaped `[N,1,128,6]`, with exactly the model's dtype. The leading N indexes
+model invocations, not the model's batch axis. Bool masks remain bool. Floats must be finite;
+represent missing values through the model's explicit mask semantics, not NaN.
+
+`group` must be a stable person/source identifier across all partitions and datasets where
+identities overlap. Kerneloom can check supplied identifiers, but cannot detect dishonest or
+incorrect provenance, fuzzy duplicates or unknown exposure in a pretrained model.
+
+Calibration versus validation overlap in groups, IDs or identical whole-input records is
+rejected. Selection uses validation, never claim it is final held-out testing. `evaluate --run`
+checks model identity, reused groups, sample IDs and identical complete input records. Declare all conditions explicitly; they are for
+reporting, not used as labels by the calibration sampler.
+
+The current sampler bins total float-input RMS and aggregate bool-input coverage. It does not
+understand physical units or know which bool input means availability. Models with unrelated
+boolean fields need a future model-specific adapter; do not overstate this heuristic.
+
+Maximum 10,000 invocations and 512 MiB uncompressed NPZ per manifest. Values and exact paths
+are not embedded in the optimization report; group and sample identifiers are. Use public or
+non-sensitive identifiers. Ambit conformance export intentionally embeds the provided inputs;
+only provide examples suitable for redistribution.
+
+## Write a manifest and archive
+
+For a graph whose inputs are `signal: float32[1,128,6]` and `present: bool[1]`, the following
+illustrates the file layout. Replace the random fixture with your verified, preprocessed
+windows; the snippet is not real sensor data.
+
+```python
+import json
+from pathlib import Path
+
+import numpy as np
+
+folder = Path("data/example")
+folder.mkdir(parents=True, exist_ok=False)
+rng = np.random.default_rng(7)
+np.savez_compressed(
+    folder / "windows.npz",
+    signal=rng.normal(size=(2, 1, 128, 6)).astype(np.float32),
+    present=np.ones((2, 1), dtype=bool),
+)
+manifest = {
+    "version": 1,
+    "arrays": "windows.npz",
+    "samples": [
+        {"id": "window-001", "group": "source-001", "condition": "normal"},
+        {"id": "window-002", "group": "source-002", "condition": "normal"},
+    ],
+}
+(folder / "manifest.json").write_text(json.dumps(manifest, indent=2))
+```
+
+Make separate archives/manifests for calibration, validation and testing. Use the true stable
+group identifier for each source; do not manufacture a new group when reusing its windows.
+An input mask must express the graph's actual missing-value contract. Kerneloom does not infer
+what zero means or synthesize a mask for a model that has none.
+
+## Optional classification labels
+
+Classification evaluation uses a separate strict JSON file. It does not add labels to the
+optimization manifest or infer that an embedding is a set of class scores.
+
+```json
+{
+  "version": 1,
+  "labels": {
+    "window-001": [0],
+    "window-002": [2]
+  }
+}
+```
+
+Keys must exactly match the evaluation manifest's sample IDs, without missing or extra entries.
+Each value is a list with one integer class index for each batch row in that invocation.
+For score output `[B,C]`, every label must be in `[0,C-1]`; booleans and floating-point labels
+are rejected. A batch of two examples requires two labels, such as `[0,2]`.
+
+Declare the output binding explicitly with `--classification-output`. It must contain finite
+floating-point scores shaped `[B,C]`, with at least two classes. Class index order must match
+your training/export mapping. Kerneloom uses argmax, so either logits or probabilities can
+supply scores. It does not train a classification head or turn sensor embeddings into labels.
+
+Classification evaluation bounds the combined reference/candidate confusion matrices across all conditions to 1,048,576 cells. Very large class vocabularies or condition counts are rejected before matrix allocation.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/faq/
+
+# Frequently asked questions
+
+## What is Kerneloom?
+
+Kerneloom is an open-source offline optimization toolkit for existing ONNX sensor models. It
+runs a bounded set of quantization experiments, measures output fidelity and CPU performance,
+and selects a candidate only when explicit quality and resource constraints pass.
+
+## Does Kerneloom train a sensor foundation model?
+
+No. The core workflow starts with an exported model. It does not pretrain, distill or fine-tune
+models, and does not bundle pretrained weights. Quick-start examples use untrained synthetic
+graphs so anyone can exercise the pipeline without dataset access or a training budget. A
+separate UCI HAR experiment trains a small feature classifier to create a real-data baseline;
+that is not a pretrained sensor foundation model.
+
+## How is it different from ONNX Runtime quantization?
+
+ONNX Runtime supplies the quantization algorithms and execution backend. Kerneloom adds a
+repeatable workflow around them: data contracts, split checks, calibration sampling, candidate
+limits, numerical selection rules, failure records and reports. Users who only need one known
+quantization recipe may prefer calling ONNX Runtime directly.
+
+## How is it related to Ambit?
+
+Kerneloom prepares and measures optimized graphs offline. Ambit loads model packages and runs
+inference. Kerneloom can export a compatible Ambit 0.2 package, but neither project requires the
+other for its core purpose. An exported graph can also be used in your own compatible ONNX
+Runtime application.
+
+## Why does an edge deployment tool use Python?
+
+The experiment process uses the existing Python ONNX/quantization ecosystem. The output is an
+ONNX model artifact. Production inference can run in a compatible native runtime; the Python
+optimization toolchain does not need to ship with the device.
+
+## What data does it need?
+
+It needs representative, preprocessed input windows in NPZ archives with JSON manifests. Each
+manifest declares sample IDs, stable source/person groups and conditions. Calibration and
+validation must not share groups, IDs or identical complete input records. The tool checks the
+metadata and exact duplicates it is given; it cannot reconstruct missing provenance.
+
+## Does high cosine similarity mean task accuracy is unchanged?
+
+No. Similar embeddings can still produce different downstream predictions, retrieval rankings
+or decisions. Numerical fidelity is an experiment filter. Use independent labeled task
+metrics and deployment tests before accepting a candidate for a real application. If your
+graph exposes actual class scores, `evaluate --labels ... --classification-output ...` reports
+classification metrics alongside fidelity. It does not train a head or infer classes from
+embedding coordinates.
+
+## Will INT8 always make my model faster or smaller?
+
+No. Operator coverage, graph overhead, hardware, shape and backend all matter. Kerneloom
+measures the candidates it can execute, retains failures and may return
+`no_feasible_candidate`. File size is measured separately from latency; peak memory and energy
+are not measured by the current implementation.
+
+## Does it work without ORBIT hardware?
+
+Yes. The inputs are model-ready tensors, so existing permitted datasets or your own recorded
+windows can drive experiments. Kerneloom does not emulate ORBIT hardware or prove a sensor's
+real-world sensing quality.
+
+## Can I use it commercially?
+
+Kerneloom's original code is licensed under Apache-2.0. Models and datasets have separate
+licenses that you must check before use or redistribution. The project is currently an alpha
+without a production-support SLA.
+
+## Is it available on PyPI?
+
+No published PyPI release is claimed. Install from the repository or a locally built wheel
+using the [installation guide](getting-started.md). The repository and CI are the source of
+truth for the current implementation.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/getting-started/
+
+# Getting started with Kerneloom
+
+Kerneloom runs locally on a CPU. You need Git, a supported Python interpreter and dependencies;
+you do not need a GPU, cloud account, API key or pretrained-model download to run the demo.
+
+## Install the locked source environment
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then:
+
+```sh
+git clone https://github.com/lab-ambient/kerneloom.git
+cd kerneloom
+uv sync --locked --python 3.12
+uv run kerneloom doctor
+uv run kerneloom demo --run --out artifacts/first-run
+```
+
+Open `artifacts/first-run/run/report.html`. Inspect `report.json` for the full experiment record.
+If selection succeeded, `run/selected.onnx` and the top-level `evaluation.json` contain the
+selected graph and held-out evaluation result. Fixtures live in `data/`.
+The generated model is random and untrained; these results establish software behavior only.
+
+`uv sync --locked` uses the checked-in dependency resolution. For an immutable source checkout,
+use a reviewed commit rather than assuming that the moving `main` branch is a release.
+
+## Install with pip from source
+
+Python 3.12 is the recommended starting point. Create and activate a virtual environment using
+your platform's normal procedure, then run these commands from the cloned repository:
+
+```sh
+python -m pip install .
+kerneloom doctor
+kerneloom demo --run --out artifacts/first-run
+```
+
+This resolves dependencies within `pyproject.toml` ranges, rather than using `uv.lock`.
+To build a redistributable wheel, run `uv build` and install the resulting `.whl` file with pip.
+Kerneloom has not published a package to PyPI; do not rely on `pip install kerneloom`.
+
+## Run the stages separately
+
+```sh
+uv run kerneloom demo --out artifacts/manual-demo --architecture conv
+uv run kerneloom inspect artifacts/manual-demo/model.onnx
+uv run kerneloom optimize \
+  --model artifacts/manual-demo/model.onnx \
+  --calibration artifacts/manual-demo/calibration.json \
+  --validation artifacts/manual-demo/validation.json \
+  --out artifacts/manual-run
+```
+
+Only after `status` is `selected`:
+
+```sh
+uv run kerneloom evaluate \
+  --reference artifacts/manual-demo/model.onnx \
+  --model artifacts/manual-run/selected.onnx \
+  --data artifacts/manual-demo/test.json --run artifacts/manual-run
+```
+
+Existing output directories are rejected. Choose a new directory for the next experiment.
+`no_feasible_candidate` is a completed experiment, not a broken installation.
+
+## Compatibility
+
+| Area | Current contract |
+|---|---|
+| Python | Package declares 3.12–3.14; 3.12 is the reference environment |
+| Backend | ONNX Runtime CPUExecutionProvider |
+| Model | Self-contained ONNX, fixed bounded non-scalar input/output shapes |
+| Bindings | float32, bool and int64; optimization requires a float output |
+| Graph limits | 512 MiB model; no custom domains, external tensor files, local functions or control-flow subgraphs |
+| Dataset | JSON manifest and NPZ, at most 10,000 invocations and 512 MiB uncompressed per manifest |
+| Packaging | Source distribution and pure-Python wheel; native dependency wheels still depend on your platform |
+| Ambit export | Opset 18; float32/bool inputs; `values` float32 and `valid` bool outputs; up to 64 cases |
+
+Graph acceptance does not guarantee that every quantization recipe is supported by your
+backend. Candidate failures remain visible in the report. See [troubleshooting](troubleshooting.md).
+
+## Bring your first real encoder
+
+1. Verify the checkpoint license and its preprocessing, feature order, units and missing-data semantics.
+2. Export a bounded fixed-shape ONNX graph and run `inspect`.
+3. Build manifests following the [dataset contract](data-contract.md). Split by person/source before windowing where possible.
+4. Select development quality thresholds before the optimization experiment.
+5. Run optimization, then compare the chosen graph on independent test data and your labeled task.
+6. Revalidate the graph with the exact runtime and hardware you intend to deploy.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/models/
+
+# Supported graphs and model coverage
+
+Kerneloom accepts a supported ONNX graph, not a model brand. Compatibility depends on the
+actual exported operators, shapes, data types and runtime version. A fixture for an architecture
+does not certify every model with that architecture or validate a pretrained checkpoint.
+
+## Included architecture fixtures
+
+All fixtures below are deterministic, random and **untrained**. They exercise the software
+without external weights or datasets. They share the synthetic sensor-window contract and
+are not competitive trained sensor encoders.
+
+| Demo name | Graph structure | Current recipe coverage | Evidence boundary |
+|---|---|---|---|
+| `mlp` | Flatten, linear projections and ReLU | MatMul projections | Synthetic functional regression |
+| `conv` | Temporal convolution, pooling and projection | Conv for static QDQ; projection MatMul | Synthetic functional regression |
+| `tcn` | Dilated temporal convolution and residual connection | Conv for static QDQ; projection MatMul | Synthetic functional regression |
+| `lstm` | Native ONNX LSTM and projection | Projection head only; recurrence stays FP32 | Does not establish INT8 LSTM support |
+| `attention` | Single-head self-attention, residual, LayerNormalization and feed-forward block | Eligible MatMul nodes; no fused-attention kernel claim | Does not certify a pretrained Transformer |
+
+Run an architecture's complete example in its own directory:
+
+```sh
+uv run kerneloom demo --architecture tcn --run --out artifacts/tcn-example
+uv run kerneloom demo --architecture lstm --run --out artifacts/lstm-example
+uv run kerneloom demo --architecture attention --run --out artifacts/attention-example
+```
+
+On the local development environment, these three added fixtures executed dynamic INT8
+candidates within default numerical thresholds. Their stratified static candidates executed
+but did not all satisfy those thresholds. Reports preserve the measurements; successful graph
+execution alone is not a successful quality result. Re-run on your own backend before relying
+on a candidate.
+
+## Recipe targets
+
+The current dynamic INT8 recipe targets `MatMul` and `Gemm`. Static QDQ recipes target
+`MatMul`, `Gemm` and `Conv`. Other supported graph nodes remain in the graph and may run in
+floating point. In particular, `LSTM`, `GRU` and `RNN` operators are not quantized by the
+current recipes. Runtime optimizations and executed kernels are backend-dependent.
+
+Single-node exclusions are bounded experiments around that operator set. Kerneloom does not
+currently implement structural pruning, recovery training, learned cross-sensor embeddings,
+whole-model automatic mixed-precision search or target-specific compiled kernels.
+
+## A new model needs its own evidence
+
+1. Record the exact checkpoint, license, export process and preprocessing.
+2. Run `inspect`, then `compatibility MODEL --data MANIFEST` to inspect recipe targets and execute actual inputs.
+3. Execute representative windows, including valid missing/noisy conditions where applicable.
+4. Run optimization and inspect transformed operators, failed recipes and numerical results.
+5. Evaluate independently with task labels when the model provides a legitimate classification output.
+6. Validate the selected artifact with the actual deployment backend and hardware.
+
+Named pretrained sensor-model adapters are not bundled. A user-supplied compatible graph can
+be tried today, but a broad assertion that all exported models are supported would be inaccurate.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/roadmap/
+
+# Roadmap
+
+Implemented alpha: fixed-shape ONNX inspection, runtime compatibility checks, split checks,
+actual ORT INT8 candidates, coverage sampling, one-node exclusion candidates, per-batch-row
+fidelity, latency/size measurement, constraint-based selection and reports. Includes runtime
+diagnostics, one-command synthetic examples across five graph families, explicit labeled
+classification evaluation and an optional Ambit package bridge.
+
+A separate [UCI HAR case study](../experiments/uci-har/README.md) provides one real-data feature
+classifier example. Its negative selection and latency results are part of the evidence.
+
+Next: vetted pretrained sensor encoder adapters and checkpoint provenance; frozen-head
+training protocols and retrieval metrics; stronger held-out contamination audit;
+process-isolated timing/RSS; independent reproduction on additional hardware and a second
+real encoder. Classification score evaluation is implemented; head training and retrieval
+are distinct future capabilities.
+
+Later, only with evidence: structure compression, bounded recovery training, vector codecs,
+measured native frontend/kernels and additional backends. No large pretraining by default.
+
+Names in design documents such as Ambit Forge or Sensor Efficiency refer to earlier plans;
+this implementation is Kerneloom. It is not a fork of Google SensorLM.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/troubleshooting/
+
+# Troubleshooting
+
+Run `kerneloom doctor` first and include its output with a reproducible issue. Remove private
+paths and identifiers before posting reports.
+
+| Symptom | Explanation and next step |
+|---|---|
+| `kerneloom` is not found | From the source checkout, use `uv run kerneloom`; with pip, activate the environment where you installed it. |
+| Dependency install fails | Start with Python 3.12 on a platform with ONNX Runtime wheels. Check the dependency's reported wheel/platform error; Kerneloom does not bundle a native runtime. |
+| Output already exists | Choose a fresh `--out` directory. Existing experiments are intentionally preserved. |
+| Fixed-shape contract error | Export explicit positive shapes for every input/output. Dynamic dimensions and scalar bindings are outside the current profile. |
+| Input names, shapes or dtypes differ | Match NPZ keys exactly. The archive adds one invocation axis: model `[1,128,6]` becomes NPZ `[N,1,128,6]`. |
+| Non-finite input/output | Correct preprocessing/model behavior. Use the model's mask contract for missing values; do not replace finite checks with silent coercion. |
+| Split overlap | Build genuinely separate source/person groups. Renaming records does not make repeated inputs independent. |
+| No quantizable operators transformed | The configured recipes did not transform a supported operator. Inspect graph operators and use a supported exported architecture. |
+| Candidate failed | Read its `error` in `report.json`. Backend support can differ by operator, version and quantization representation. Other candidates still run. |
+| `no_feasible_candidate` | Read numerical checks and resource measurements. The run completed, but no candidate met both quality and improvement requirements. |
+| Smaller candidate is slower | Size and latency are different objectives. Review both metrics and remeasure on the target hardware. |
+| `selected.onnx` is missing | It is created only when `status` is `selected`. Do not run evaluation/export unconditionally. |
+| Ambit rejects the package | Check its native backend version and the export profile. Successful export alone is not native conformance validation. |
+
+If the issue remains, open a [bug report](https://github.com/lab-ambient/kerneloom/issues/new?template=bug_report.yml)
+with the command, environment, redacted error and a small permitted reproduction. Do not attach
+private participant recordings or third-party weights without permission.
+
+
+---
+
+Source: https://lab-ambient.github.io/kerneloom/docs/validation/
+
+# Local validation — 2026-12-03
+
+This is evidence for the initial alpha implementation, not a sensor-model benchmark.
+
+## Initial implementation checks
+
+- 36 pytest cases passed, including actual INT8 transformations for synthetic MLP and Conv
+  graphs, split contamination, malformed datasets, numerical checks, candidate backend
+  failures, report escaping and no-overwrite behavior.
+- Ruff checks passed.
+- Both source distribution and wheel built successfully.
+- Installed the wheel into a new Python 3.12 environment with no editable source install.
+  The installed CLI created fixtures, optimized a model and exported an Ambit package.
+- The existing local Ambit native binary (`ambit/build/ambit`, ONNX Runtime CPU backend)
+  validated all 24 exported conformance cases. These compare the optimized graph across
+  backends; they do not establish fidelity to the original graph or task accuracy.
+- GitHub CI configuration is included but has not run remotely.
+
+## One reproducible synthetic example
+
+The seeded untrained MLP fixture selected dynamic INT8 under the default size objective.
+The original graph was 410,234 bytes; the candidate was 104,363 bytes (about 74.6% smaller).
+On the 24 development validation examples, worst relative L2 was 0.02159 and minimum cosine
+similarity was 0.999774. Discrete validity outputs matched exactly.
+
+Environment: macOS ARM64, Python 3.12.13, NumPy 2.5.5, ONNX 1.23.2,
+ONNX Runtime 1.32.0, CPUExecutionProvider. Versions are captured by each report and uv.lock.
+Graph sizes may vary across tool versions. No speedup claim is made from this small local test.
+
+Reproduce from the README quick start. Use fresh output directories. The test suite also
+exercises held-out evaluation; development quality figures above are selection metrics.
+This initial synthetic run used no real sensor dataset, pretrained encoder, retrieval
+benchmark, frozen task head, memory benchmark or clinical evaluation. The real-data follow-up
+below is a separate experiment.
+
+
+## Repository hardening follow-up
+
+- The expanded suite passed 51 cases, adding batch-row fidelity regression coverage,
+  bounded NPY header inspection, external tensor-attribute rejection, clean CLI error paths,
+  runtime self-test and the complete one-command example.
+- `kerneloom doctor` executes a small CPU backend self-test and reports dependency versions.
+- `kerneloom demo --run` generates fixtures in `data/`, experiments in `run/`, and a separate
+  `evaluation.json` when a candidate is selected.
+- CI now covers Python 3.12/3.13 on Linux/macOS and installs a built wheel into a clean
+  environment before running the example. Configuration is not a claim that every remote
+  job has passed; check the repository's current Actions results.
+
+
+## Real-data follow-up
+
+The [UCI HAR case study](../experiments/uci-har/README.md) uses a small trained classifier over
+561 supplied features and subject-disjoint training, calibration, validation and test splits.
+It reports labeled test accuracy, serialized size and local latency for FP32, direct ORT recipes
+and Kerneloom candidates. It is neither a pretrained sensor encoder nor a new SOTA result.
+
+The default Kerneloom gates reject all attempted candidates in that case. Quantized graphs
+are smaller, but slower on the measured local CPU; the report retains these negative results
+instead of weakening thresholds or claiming a universal optimization benefit. Reproduction
+instructions, provenance and machine-readable measurements are in the experiment directory.
+
+## Model and task evaluation follow-up
+
+The integrated local suite now contains 71 passing tests, including five architecture fixtures,
+classification confusion matrices and batch behavior, label alignment, bounded metric memory,
+compatibility CLI execution, and readable malformed-input failures. This count is a dated local
+result, not a promise that remote CI or all platforms have passed.
+
+The real-data [UCI HAR experiment](../experiments/uci-har/README.md) trains a modest feature-based
+classifier and evaluates 2,947 held-out examples. It includes direct ORT and scikit-learn baselines,
+repeated timings, and classification-metric parity checks. All six optimization candidates were
+rejected by the predeclared default quality constraints; the result is intentionally preserved.
