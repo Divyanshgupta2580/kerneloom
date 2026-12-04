@@ -81,14 +81,18 @@ export function Weave() {
           rx={270 - progress * 155}
           ry={150 + progress * 33}
           fill="none"
-          stroke="#8e987b"
+          stroke="var(--thread-muted)"
           strokeOpacity=".23"
           strokeDasharray="3 9"
         />
         {Array.from({ length: 32 }, (_, i) => {
           const { x, d } = strand(i, progress);
           const color =
-            i % 4 === 0 ? "#a65332" : i % 4 === 1 ? "#44513b" : "#8b9674";
+            i % 4 === 0
+              ? "var(--thread-accent)"
+              : i % 4 === 1
+                ? "var(--accent)"
+                : "var(--thread-muted)";
           return (
             <g key={i}>
               <path
@@ -107,7 +111,7 @@ export function Weave() {
                   d={d}
                   pathLength="1"
                   fill="none"
-                  stroke="#a65332"
+                  stroke="var(--thread-accent)"
                   strokeWidth="4"
                   strokeLinecap="round"
                   strokeDasharray=".025 .975"

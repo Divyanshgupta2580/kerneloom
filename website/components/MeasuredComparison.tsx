@@ -63,7 +63,7 @@ export function MeasuredComparison() {
       aria-labelledby="comparison-title"
     >
       <div className="comparison-heading">
-        <h2 id="comparison-title">See the difference.</h2>
+        <h2 id="comparison-title">Explore one result.</h2>
         <div
           className="platform-switch"
           role="group"

@@ -13,6 +13,43 @@ for (const width of [1440, 768, 390, 320]) {
   await page.setViewportSize({ width, height: 1000 });
   await page.goto(base + "/", { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
+  await expect(
+    page.locator(".hero .measured-comparison, .hero .study-takeaways"),
+  ).toHaveCount(0);
+  await expect(page.locator(".atlas-row")).toHaveCount(12);
+  for (const metric of ["bytes", "latency"]) {
+    await page
+      .getByRole("group", { name: "Result metric" })
+      .getByRole("button", {
+        name: metric === "bytes" ? "File size" : "Latency",
+        exact: true,
+      })
+      .click();
+    for (const record of data.comparisons) {
+      const row = page.locator(`[data-run="${record.id}"]`);
+      if (record.selected) {
+        const percent = await row
+          .locator(".atlas-value")
+          .evaluate((x) => parseFloat(x.style.width));
+        expect(percent).toBeCloseTo(
+          (80 * record.selected[metric]) / record.baseline[metric],
+          3,
+        );
+        const delta =
+          100 * (1 - record.selected[metric] / record.baseline[metric]);
+        await expect(row.locator(".atlas-delta")).toContainText(
+          Math.abs(delta).toFixed(1) + "%",
+        );
+        if (!record.passed) {
+          await expect(row).toContainText("Budget missed");
+          await expect(row.locator(".result-best")).toHaveCount(0);
+        }
+      } else {
+        await expect(row.locator(".atlas-value")).toHaveCount(0);
+        await expect(row).toContainText("No selection");
+      }
+    }
+  }
   for (const row of data.comparisons) {
     await page
       .getByRole("group", { name: "Benchmark platform" })
@@ -64,5 +101,5 @@ for (const width of [1440, 768, 390, 320]) {
 expect(errors).toEqual([]);
 await browser.close();
 console.log(
-  "All 12 benchmark records, real bar scales, failed/no-selection states and reduced-motion controls verified at 4 widths.",
+  "All 12 atlas records across both metrics, detailed comparisons, failure states and reduced motion verified at 4 widths.",
 );

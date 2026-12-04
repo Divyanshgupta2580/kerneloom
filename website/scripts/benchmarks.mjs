@@ -58,14 +58,14 @@ for (const [slug, title, file] of definitions) {
     md += `\nSelected recipe: **${p.selection.selected}**, optimizing **${p.selection.objective}**. It is ${(100 * (1 - p.results.kerneloom_selected.model_bytes / ref.model_bytes)).toFixed(2)}% smaller, but ${(100 * (p.results.kerneloom_selected.median_p50_ms / ref.median_p50_ms - 1)).toFixed(1)}% slower than ORT FP32. Its ${(sk.median_p50_ms / p.results.kerneloom_selected.median_p50_ms).toFixed(2)}× ratio against scikit-learn is a backend/API comparison, not a gain over ORT.\n`;
   const w = 900,
     h = 100 + rows.length * 58;
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><title>${title} measured p50 latency, lower is better</title><rect width="900" height="${h}" fill="#f5f3eb"/><g font-family="sans-serif" font-size="16" fill="#292e25"><text x="16" y="26">${title} · p50 latency in microseconds (lower is better)</text>`;
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><title>${title} measured p50 latency, lower is better</title><rect width="900" height="${h}" fill="#f8f8f5"/><g font-family="sans-serif" font-size="16" fill="#222a30"><text x="16" y="26">${title} · p50 latency in microseconds (lower is better)</text>`;
   for (let n = 0; n <= 50; n += 10) {
     let x = 290 + n * 10;
     svg += `<path d="M${x} 55V${h - 35}" stroke="#d6d8c9"/><text x="${x}" y="${h - 10}" text-anchor="middle">${n}</text>`;
   }
   rows.forEach(([key, r], i) => {
     const y = 65 + i * 58;
-    svg += `<text x="16" y="${y + 21}">${names[key]}</text><rect x="290" y="${y}" width="${r.median_p50_ms * 1000 * 10}" height="30" fill="${key === "kerneloom_selected" ? "#a65332" : key === "ort_fp32" ? "#44513b" : "#70785d"}"/><text x="${300 + r.median_p50_ms * 1000 * 10}" y="${y + 21}">${(r.median_p50_ms * 1000).toFixed(3)} µs</text>`;
+    svg += `<text x="16" y="${y + 21}">${names[key]}</text><rect x="290" y="${y}" width="${r.median_p50_ms * 1000 * 10}" height="30" fill="${key === "kerneloom_selected" ? "#a3483d" : key === "ort_fp32" ? "#43596b" : "#71808b"}"/><text x="${300 + r.median_p50_ms * 1000 * 10}" y="${y + 21}">${(r.median_p50_ms * 1000).toFixed(3)} µs</text>`;
   });
   svg += "</g></svg>";
   fs.writeFileSync(`public/data/${slug}-latency.svg`, svg);
